@@ -2,6 +2,7 @@ export default function BookingPolicy() {
   return (
     <article className="nd">
       <h1>Booking fees, cancellations and refunds</h1>
+      <p>Customers post repair details without setting a price. Handymen provide an estimated price range based on those details. After inspecting the job on site, the handyman and customer must agree on the exact price before any work starts. The final price should stay close to the offered range. Any increase requires a clear explanation and the customer's approval. Customers pay the handyman directly.</p>
       <p>Effective December 6, 2026.</p>
       <h2>Customers pay NotDIY nothing</h2>
       <p>

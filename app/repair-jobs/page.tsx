@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Map, { Marker } from "react-map-gl/mapbox";
 import { marketplace } from "@/lib/marketplace-client";
-import { dollars } from "@/lib/marketplace-types";
 type Job = {
   id: string;
   title: string;
@@ -23,7 +22,8 @@ export default function Jobs() {
     [ready, setReady] = useState(false),
     [selected, setSelected] = useState<Job | null>(null),
     [sent, setSent] = useState<string[]>([]);
-  const [price, setPrice] = useState("100"),
+  const [price, setPrice] = useState(""),
+    [priceMax, setPriceMax] = useState(""),
     [scope, setScope] = useState(""),
     [materials, setMaterials] = useState(""),
     [exclusions, setExclusions] = useState(""),
@@ -80,6 +80,7 @@ export default function Jobs() {
       await marketplace("offer", {
         request_id: selected.id,
         price_cents: Math.round(Number(price) * 100),
+        price_max_cents: Math.round(Number(priceMax) * 100),
         scope,
         materials,
         exclusions,
@@ -223,7 +224,7 @@ export default function Jobs() {
           <h2>Offer for {selected.title}</h2>
           <form onSubmit={offer}>
             <label>
-              Total repair price ($)
+              Estimated minimum price ($)
               <input
                 required
                 type="number"
@@ -234,6 +235,11 @@ export default function Jobs() {
                 onChange={(e) => setPrice(e.target.value)}
               />
             </label>
+            <label>
+              Estimated maximum price ($)
+              <input required type="number" min={price || "10"} max="10000" step="0.01" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} />
+            </label>
+            <p>This is an estimate. Inspect the job on site, then agree on an exact price close to this range before starting work. Explain any increase and get customer approval.</p>
             <label>
               Included work
               <textarea
@@ -281,10 +287,7 @@ export default function Jobs() {
               />
             </label>
             <div className="nd-notice">
-              Customer pays you {dollars(Number(price) * 100 || 0)}. If
-              selected, NotDIY charges $10. You retain{" "}
-              {dollars((Number(price) * 100 || 0) - 1000)} before expenses.
-              Cancellation does not automatically qualify for a refund.
+              Offers are free. If selected, NotDIY charges you $10 regardless of your estimate. The customer pays you directly at the agreed final price. Cancellation does not automatically qualify for a refund.
             </div>
             <div className="nd-actions">
               <button disabled={busy}>

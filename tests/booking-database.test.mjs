@@ -19,6 +19,7 @@ await db.exec(
   ),
 );
 await db.exec(await readFile(new URL('../supabase/migrations/202612060002_booking_cutover.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/202612060003_offer_price_ranges.sql',import.meta.url),'utf8'));
 const users = [
   "10000000-0000-0000-0000-000000000001",
   "10000000-0000-0000-0000-000000000002",
@@ -37,6 +38,7 @@ await db.query("insert into requests(id,job_status) values($1,'awaiting_offers')
 const payload = {
   request_id: rid,
   price_cents: 10000,
+  price_max_cents: 12000,
   scope: "Adjust the door latch",
   materials: "Small screws included",
   exclusions: "No replacement door",

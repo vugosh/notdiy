@@ -8,6 +8,7 @@ import {
   Offer,
   Repair,
   dollars,
+  offerRange,
   when,
 } from "@/lib/marketplace-types";
 import BookingControls from "@/components/BookingControls";
@@ -153,7 +154,7 @@ export default function Track() {
           {view.offers.map((o) => (
             <article key={o.id} className="nd-card">
               <h3>
-                {o.handyman_name} · {dollars(o.price_cents)}
+                {o.handyman_name} · {offerRange(o)}
               </h3>
               <p>{o.scope}</p>
               <p>Materials: {o.materials}</p>
@@ -177,7 +178,7 @@ export default function Track() {
           ))}
         </>
       )}
-      {view?.legacy&&view.legacy.offers.length>0&&<details className="nd-card"><summary>Previous test offers</summary><p>These offers predate the new booking fee. No new fee has been charged.</p>{view.legacy.offers.map(o=><p key={o.id}>{dollars(o.price_cents)} · {o.status} · {o.message}</p>)}{view.legacy.contact&&<p>Previously selected handyman: {view.legacy.contact.full_name} · {view.legacy.contact.email} · {view.legacy.contact.phone}</p>}</details>}
+      {view?.legacy&&view.legacy.offers.length>0&&<details className="nd-card"><summary>Previous test offers</summary><p>These offers predate the new booking fee. No new fee has been charged.</p>{view.legacy.offers.map(o=><p key={o.id}>{offerRange(o)} · {o.status} · {o.message}</p>)}{view.legacy.contact&&<p>Previously selected handyman: {view.legacy.contact.full_name} · {view.legacy.contact.email} · {view.legacy.contact.phone}</p>}</details>}
       {chosen && (
         <section
           className="nd-card"
@@ -187,8 +188,7 @@ export default function Track() {
         >
           <h2>Confirm your selection</h2>
           <p>
-            {dollars(chosen.price_cents)} paid directly to the handyman after
-            the repair.
+            Estimated {offerRange(chosen)}. After an on-site inspection, agree on an exact price close to this range before work starts. Any increase requires an explanation and your approval. Pay the handyman directly after the repair.
           </p>
           <p>{chosen.scope}</p>
           <p>{when(chosen.appointment_at)}</p>
@@ -203,7 +203,7 @@ export default function Track() {
               onChange={(e) => setAgreed(e.target.checked)}
             />
             <span>
-              I agree to this scope, price and appointment and authorize this
+              I understand this price range is an estimate, agree to the scope and appointment, and authorize this
               contact exchange.
             </span>
           </label>

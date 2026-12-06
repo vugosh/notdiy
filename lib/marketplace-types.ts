@@ -4,6 +4,7 @@ export type Offer = {
   handyman_id: string;
   handyman_name?: string;
   price_cents: number;
+  price_max_cents: number;
   scope: string;
   materials: string;
   exclusions: string;
@@ -54,3 +55,5 @@ export const when = (value: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }) + " ET";
+
+export const offerRange = (offer: {price_cents:number;price_max_cents?:number}) => dollars(offer.price_cents) + "–" + dollars(offer.price_max_cents ?? offer.price_cents);

@@ -10,6 +10,7 @@ import {
   Offer,
   Repair,
   dollars,
+  offerRange,
   when,
 } from "@/lib/marketplace-types";
 import BookingControls from "@/components/BookingControls";
@@ -91,8 +92,7 @@ export default function Dashboard() {
             <h2>{item.request.title}</h2>
             <p>
               ZIP {item.request.zip} · Your offer:{" "}
-              {dollars(item.offer.price_cents)} · After booking fee:{" "}
-              {dollars(item.offer.price_cents - 1000)} before expenses
+              {offerRange(item.offer)} estimated · $10 NotDIY fee if selected. After inspecting the job on site, agree on an exact price close to this range before starting. Explain any increase and get customer approval.
             </p>
             <p>{item.offer.scope}</p>
             <p>Materials: {item.offer.materials}</p>

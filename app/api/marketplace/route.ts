@@ -141,7 +141,7 @@ export async function POST(req: Request) {
         await db
           .from("nd_offers")
           .select(
-            "id,price_cents,scope,materials,exclusions,appointment_at,expires_at,created_at,handyman_id",
+            "id,price_cents,price_max_cents,scope,materials,exclusions,appointment_at,expires_at,created_at,handyman_id",
           )
           .eq("request_id", r.id)
           .order("created_at"),

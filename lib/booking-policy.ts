@@ -20,6 +20,9 @@ export function validOffer(data: Record<string, unknown>) {
     Number.isSafeInteger(data.price_cents) &&
     Number(data.price_cents) >= FEE_CENTS &&
     Number(data.price_cents) <= 1000000 &&
+    Number.isSafeInteger(data.price_max_cents) &&
+    Number(data.price_max_cents) >= Number(data.price_cents) &&
+    Number(data.price_max_cents) <= 1000000 &&
     typeof data.scope === "string" &&
     data.scope.trim().length >= 10 &&
     data.scope.length <= 4000 &&
