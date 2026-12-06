@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -30,14 +31,14 @@ export default function HandymanLoginPage() {
       }
 
       if (!data.user) {
-        setMessage("Login alınmadı. Yenidən yoxla.");
+        setMessage("Could not sign in. Please try again.");
         return;
       }
 
-      setMessage("Uğurlu! Dashboard-a yönləndirirəm...");
+      setMessage("Signed in. Opening your dashboard…");
       setTimeout(() => router.push("/handyman/dashboard"), 500);
     } catch (err: any) {
-      setMessage(err?.message ?? "Xəta baş verdi.");
+      setMessage(err?.message ?? "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -83,6 +84,7 @@ export default function HandymanLoginPage() {
 
         {message && <p style={{ marginTop: 8 }}>{message}</p>}
       </form>
+      <p style={{ marginTop: 16 }}><Link href="/handyman/forgot-password">Forgot password?</Link></p>
     </div>
   );
 }
