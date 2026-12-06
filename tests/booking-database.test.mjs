@@ -18,6 +18,7 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(await readFile(new URL('../supabase/migrations/202612060002_booking_cutover.sql',import.meta.url),'utf8'));
 const users = [
   "10000000-0000-0000-0000-000000000001",
   "10000000-0000-0000-0000-000000000002",

@@ -144,16 +144,6 @@ end $$;
 revoke all on function public.nd_rate_limit(text),public.nd_create_offer(uuid,jsonb),public.nd_select_offer(uuid,uuid),public.nd_booking_action(uuid,text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.nd_rate_limit(text),public.nd_create_offer(uuid,jsonb),public.nd_select_offer(uuid,uuid),public.nd_booking_action(uuid,text,text,jsonb) to service_role;
 
--- Block legacy bypasses. Audit all SECURITY DEFINER functions before production deployment.
-do $$ declare f record; begin
- for f in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in
- ('create_offer_and_charge','accept_offer_by_tracking','get_handyman_dashboard_items','get_request_by_tracking','get_offers_for_tracking','handyman_mark_completed','customer_confirm_completion_by_tracking','customer_report_problem_by_tracking')
- loop execute format('revoke execute on function %s from public, anon, authenticated',f.signature); end loop;
-end $$;
--- Existing request submission needs INSERT and RETURNING id, not private SELECT access.
-revoke select,update,delete on public.requests from anon,authenticated;
-grant select(id) on public.requests to anon,authenticated;
-
 -- Durable email outbox. Delivery failures never undo a confirmed payment.
 create table public.nd_notifications (
  id bigint generated always as identity primary key,
@@ -187,8 +177,4 @@ end $$;
 revoke all on function public.nd_queue_booking_email() from public,anon,authenticated;
 create trigger nd_booking_email after insert on public.nd_booking_events for each row execute function public.nd_queue_booking_email();
 
--- New requests are created by the server with an unguessable tracking code.
-revoke insert on public.requests from anon,authenticated;
-revoke insert,update,delete on public.offers from anon,authenticated;
-revoke execute on function public.assign_tracking_code(uuid) from public,anon,authenticated;
 commit;
