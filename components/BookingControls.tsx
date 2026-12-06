@@ -15,6 +15,7 @@ export default function BookingControls({
 }) {
   const [mode, setMode] = useState(""),
     [reason, setReason] = useState(""),
+    [refundReason, setRefundReason] = useState(""),
     [date, setDate] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -25,6 +26,7 @@ export default function BookingControls({
       await onAction(action, data);
       setMode("");
       setReason("");
+      setRefundReason("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action failed");
     } finally {
@@ -123,7 +125,7 @@ export default function BookingControls({
               mode,
               mode === "reschedule"
                 ? { appointment_at: new Date(date).toISOString() }
-                : { reason },
+                : { reason: mode === "request_refund" ? refundReason + ": " + reason : reason },
             );
           }}
         >
@@ -143,8 +145,8 @@ export default function BookingControls({
               <select
                 aria-label="Refund reason"
                 required
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
               >
                 <option value="">Choose a reason</option>
                 {REFUND_REASONS.map((r) => (
@@ -168,7 +170,7 @@ export default function BookingControls({
               Explanation
               <textarea
                 required
-                maxLength={4000}
+                maxLength={3800}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
