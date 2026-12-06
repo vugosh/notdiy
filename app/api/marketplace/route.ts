@@ -271,8 +271,8 @@ export async function POST(req: Request) {
         payment_method_types: ["card"],
         setup_intent_data: { metadata: { handyman_id: user.id } },
         success_url:
-          siteUrl() + "/handyman/billing?session_id={CHECKOUT_SESSION_ID}",
-        cancel_url: siteUrl() + "/handyman/billing",
+          (origin || siteUrl()) + "/handyman/billing?session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: (origin || siteUrl()) + "/handyman/billing",
       });
       return NextResponse.json({ url: session.url });
     }
