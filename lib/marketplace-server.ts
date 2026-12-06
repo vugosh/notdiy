@@ -13,7 +13,8 @@ export function payments() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!);
 }
 export function siteUrl() {
-  const url = new URL(process.env.NEXT_PUBLIC_SITE_URL!);
+  const preview=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_URL;
+  const url = new URL(preview?'https://'+preview:process.env.NEXT_PUBLIC_SITE_URL!);
   if (url.protocol !== "https:" && url.hostname !== "localhost")
     throw new Error("Invalid site URL");
   return url.origin;

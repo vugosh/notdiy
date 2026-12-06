@@ -42,7 +42,8 @@ export async function POST(req: Request) {
   try {
     // Same-origin JSON requests only. Bearer auth protects handyman/admin operations.
     const origin = req.headers.get("origin");
-    if (origin && origin !== siteUrl())
+    const allowedOrigins=new Set([siteUrl(),...(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_BRANCH_URL?['https://'+process.env.VERCEL_BRANCH_URL]:[])]);
+    if (origin && !allowedOrigins.has(origin))
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
     const body = await req.json();
     const action = String(body.action || "");
