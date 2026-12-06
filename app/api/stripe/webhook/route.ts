@@ -1,60 +1,61 @@
+import {deliverNotifications} from "@/lib/notifications";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { createClient } from "@supabase/supabase-js";
-
+import {
+  database,
+  payments,
+  result,
+  reconcilePayment,
+  bookingAction,
+} from "@/lib/marketplace-server";
 export const runtime = "nodejs";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 export async function POST(req: Request) {
-  const body = await req.text();
-  const signature = req.headers.get("stripe-signature");
-
-  if (!signature) {
-    return NextResponse.json({ error: "Missing stripe-signature" }, { status: 400 });
-  }
-
   let event: Stripe.Event;
-
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
+    const signature = req.headers.get("stripe-signature");
+    if (!signature)
+      return NextResponse.json({ error: "Missing signature" }, { status: 400 });
+    event = payments().webhooks.constructEvent(
+      await req.text(),
       signature,
-      process.env.STRIPE_WEBHOOK_SECRET!
+      process.env.STRIPE_WEBHOOK_SECRET!,
     );
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: `Webhook signature verification failed: ${err.message}` },
-      { status: 400 }
-    );
+  } catch {
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
-
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
-
-    const handymanId = session.metadata?.handyman_id;
-    const amountTotal = session.amount_total;
-
-    if (handymanId && amountTotal) {
-      const { error } = await supabase.from("wallet_transactions").insert({
-        handyman_id: handymanId,
-        amount_cents: amountTotal,
-        type: "topup",
-      });
-
-      if (error) {
-        return NextResponse.json(
-          { error: `Supabase insert failed: ${error.message}` },
-          { status: 500 }
+  try {
+    if (event.type === "payment_intent.succeeded")
+      await reconcilePayment(event.data.object as Stripe.PaymentIntent);
+    if (event.type === "refund.updated" || event.type === "refund.created") {
+      const refund = event.data.object as Stripe.Refund;
+      if (refund.status === "succeeded" && refund.metadata?.booking_id) {
+        const b = result(
+          await database()
+            .from("nd_bookings")
+            .select("*")
+            .eq("id", refund.metadata.booking_id)
+            .single(),
         );
+        if (
+          b.payment_status === "refund_pending" &&
+          b.payment_intent_id === refund.payment_intent &&
+          refund.amount === 1000
+        )
+          await bookingAction(b.id, "system", "refunded", {
+            refund_id: refund.id,
+          });
       }
     }
+    await deliverNotifications();
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    console.error(
+      "Booking webhook failed",
+      error instanceof Error ? error.message : "Unknown",
+    );
+    return NextResponse.json(
+      { error: "Please retry delivery" },
+      { status: 500 },
+    );
   }
-
-  return NextResponse.json({ received: true });
 }

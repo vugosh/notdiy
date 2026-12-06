@@ -39,7 +39,7 @@ export default function HandymanSignupPage() {
       }
 
       if (!data.user) {
-        setMessage("Qeydiyyat tamamlanmadı. Yenidən yoxla.");
+        setMessage("Signup could not be completed. Please try again.");
         return;
       }
 
@@ -54,20 +54,20 @@ export default function HandymanSignupPage() {
               full_name: fullName,
               phone: phone,
             },
-            { onConflict: "id" }
+            { onConflict: "id" },
           );
 
         if (profileError) {
           console.log("handyman_profiles upsert error:", profileError);
           setMessage(
-            "Hesab yaradıldı, amma profil cədvəlinə yazılmadı. Login edəndə yenidən yoxlanacaq."
+            "Your account was created. Sign in to finish your profile.",
           );
           // Yenə də login səhifəsinə göndərək
           setTimeout(() => router.push("/handyman/login"), 1500);
           return;
         }
 
-        setMessage("Uğurlu! Profil yaradıldı. Login səhifəsinə yönləndirirəm...");
+        setMessage("Account created. Redirecting to sign in…");
         setTimeout(() => router.push("/handyman/login"), 1200);
         return;
       }
@@ -75,11 +75,11 @@ export default function HandymanSignupPage() {
       // ✅ Email confirmation ON olduqda session olmur.
       // Bu halda profil insert-i RLS səbəbindən client-dən çox vaxt alınmır.
       setMessage(
-        "Uğurlu! Zəhmət olmasa emailini təsdiqlə (inbox/spam yoxla). Təsdiqdən sonra login et — profil avtomatik tamamlanacaq."
+        "Check your email to confirm your account, then sign in and add your payment card.",
       );
       setTimeout(() => router.push("/handyman/login"), 2500);
     } catch (err: any) {
-      setMessage(err?.message ?? "Xəta baş verdi.");
+      setMessage(err?.message ?? "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -91,6 +91,11 @@ export default function HandymanSignupPage() {
         Handyman Signup
       </h1>
 
+      <p>
+        Free to join and send offers. Pay $10 only when a customer selects your
+        offer. Add a payment card after signup.{" "}
+        <a href="/booking-policy">Read the fee and refund policy.</a>
+      </p>
       <form onSubmit={handleSignup} style={{ display: "grid", gap: 10 }}>
         <input
           placeholder="Full name"

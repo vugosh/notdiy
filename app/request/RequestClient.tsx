@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { marketplace } from "@/lib/marketplace-client";
 import { supabase } from "@/lib/supabaseClient";
 
 import {
@@ -44,14 +45,14 @@ export default function RequestPage() {
     for (const f of files) {
       const okType = f.type.startsWith("image/") || f.type.startsWith("video/");
       if (!okType) {
-        setMediaError("Yalnız şəkil və video fayllar qəbul olunur.");
+        setMediaError("Only photos and videos are accepted.");
         e.target.value = "";
         setMediaFiles([]);
         return;
       }
       if (f.size > MAX_BYTES) {
         setMediaError(
-          `Fayl çox böyükdür: ${f.name}. Maksimum ${MAX_MB}MB (hər fayl üçün).`
+          `Fayl çox böyükdür: ${f.name}. Maksimum ${MAX_MB}MB (hər fayl üçün).`,
         );
         e.target.value = "";
         setMediaFiles([]);
@@ -120,9 +121,7 @@ export default function RequestPage() {
         const file = mediaFiles[i];
         setUploadNote(`Uploading ${i + 1}/${mediaFiles.length}: ${file.name}`);
 
-        const ext = file.name.includes(".")
-          ? file.name.split(".").pop()
-          : "";
+        const ext = file.name.includes(".") ? file.name.split(".").pop() : "";
         const base = safeFileName(file.name.replace(/\.[^/.]+$/, ""));
         const path = `${folderId}/${Date.now()}-${i}-${base}${ext ? "." + ext : ""}`;
 
@@ -142,9 +141,7 @@ export default function RequestPage() {
           return;
         }
 
-        const { data: pub } = supabase.storage
-          .from(BUCKET)
-          .getPublicUrl(path);
+        const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(path);
 
         if (!pub?.publicUrl) {
           alert("Could not generate public URL for uploaded file.");
@@ -156,77 +153,30 @@ export default function RequestPage() {
         uploadedUrls.push(pub.publicUrl);
       }
 
-     // 2) ZIP -> lat/lng (geocode)
-const zip = String(data.get("zip") ?? "").trim();
+      // 2) ZIP -> lat/lng (geocode)
+      const zip = String(data.get("zip") ?? "").trim();
 
-const geoResp = await fetch(
-  `/api/geocode?q=${encodeURIComponent(zip)}&zip=${encodeURIComponent(zip)}`,
-  { cache: "no-store" }
-);
+      const geoResp = await fetch(
+        `/api/geocode?q=${encodeURIComponent(zip)}&zip=${encodeURIComponent(zip)}`,
+        { cache: "no-store" },
+      );
 
-const geoJson = await geoResp.json();
+      const geoJson = await geoResp.json();
 
-if (!geoResp.ok) {
-  console.error("Geocode failed:", geoJson);
-  alert(geoJson?.error || "Could not locate this ZIP code.");
-  setIsSubmitting(false);
-  setUploadNote("");
-  return;
-}
+      if (!geoResp.ok) {
+        console.error("Geocode failed:", geoJson);
+        alert(geoJson?.error || "Could not locate this ZIP code.");
+        setIsSubmitting(false);
+        setUploadNote("");
+        return;
+      }
 
-const { lat, lng } = geoJson as { lat: number; lng: number };
+      const { lat, lng } = geoJson as { lat: number; lng: number };
 
-const { data: inserted, error: insertErr } = await supabase
-  .from("requests")
-  .insert({
-    first_name: String(data.get("firstName") ?? ""),
-    last_name: String(data.get("lastName") ?? ""),
-    email: String(data.get("email") ?? ""),
-    phone: String(data.get("phone") ?? ""),
-    address: String(data.get("address") ?? ""),
-    zip: String(data.get("zip") ?? ""),
-    title: String(data.get("title") ?? ""),
-    description: String(data.get("description") ?? ""),
-    media_urls: uploadedUrls,
-    status: "new",
-  
-    // ✅ NEW:
-    lat,
-    lng,
-  })
-  .select("id")
-  .single();
-
-if (insertErr) {
-  console.error("Insert error:", insertErr);
-  alert("Insert error. Check console.");
-  setIsSubmitting(false);
-  setUploadNote("");
-  return;
-}
-
-const { data: tracking, error: trackingErr } = await supabase.rpc(
-  "assign_tracking_code",
-  { p_request_id: inserted.id }
-);
-
-if (trackingErr) {
-  console.error("Tracking error:", trackingErr);
-  alert("Tracking number error. Check console.");
-  setIsSubmitting(false);
-  setUploadNote("");
-  return;
-}
-
-alert(
-  "Request submitted successfully!\n\n" +
-  "Tracking number: " + tracking + "\n\n" +
-  "Your tracking number has been emailed to you.\n" +
-  "Keep it secure.\n" +
-  "Use it to check status and view handyman offers."
-);
-
-
+      const submitted=await marketplace('create_request',{request:{
+        first_name:String(data.get('firstName')||''),last_name:String(data.get('lastName')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),address:String(data.get('address')||''),zip,title:String(data.get('title')||''),description:String(data.get('description')||''),media_urls:uploadedUrls,lat,lng
+      }});
+      alert('Request submitted successfully!\n\nTracking number: '+submitted.tracking_number+'\n\nSave this number securely. Use it with your email to view offers at /track.'+(submitted.email_configured?' A confirmation email has been queued.':''));
       form.reset();
       setMediaFiles([]);
       setMediaError("");
@@ -271,7 +221,11 @@ alert(
           Post a Repair Issue
         </h1>
         <p style={{ marginBottom: "24px", color: "#555" }}>
-          Fill out the details below. Uploading at least one photo/video is required.
+          Fill out the details below. Uploading at least one photo/video is
+          required. NotDIY is free for customers. Your name, address and contact
+          details are shared only with your selected handyman after their
+          booking fee is paid. Keep contact details and private documents out of
+          photos and descriptions.
         </p>
 
         <form onSubmit={handleSubmit} style={{ maxWidth: "560px" }}>
@@ -318,7 +272,9 @@ alert(
             disabled={isSubmitting}
           />
 
-          <label style={labelStyle}>Home address *</label>
+          <label style={labelStyle}>
+            Home address * (private until booking confirmation)
+          </label>
           <input
             name="address"
             required
@@ -409,7 +365,9 @@ alert(
                       textAlign: "left",
                     }}
                   >
-                    <div style={{ fontSize: 12, color: "#555", marginBottom: 8 }}>
+                    <div
+                      style={{ fontSize: 12, color: "#555", marginBottom: 8 }}
+                    >
                       {p.name}
                     </div>
 

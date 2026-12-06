@@ -16,9 +16,7 @@ export default function Home() {
     >
       {/* HERO */}
       <div style={{ maxWidth: "600px", width: "100%" }}>
-        <h1 style={{ fontSize: "48px", marginBottom: "12px" }}>
-          notDIY
-        </h1>
+        <h1 style={{ fontSize: "48px", marginBottom: "12px" }}>notDIY</h1>
 
         <p style={{ fontSize: "18px", marginBottom: "32px" }}>
           Hire a local Handyman for small repairs.
@@ -74,12 +72,12 @@ export default function Home() {
               display: "inline-block",
             }}
           >
-            Track your survey
+            View your request and offers
           </a>
         </div>
 
         <p style={{ marginTop: "12px", fontSize: "14px", color: "#555" }}>
-          Tell us what needs fixing at your home.
+          Free for customers. Pay your handyman directly after the repair.
         </p>
 
         <div
@@ -98,9 +96,7 @@ export default function Home() {
           scrollMarginTop: "80px",
         }}
       >
-        <h2 style={{ fontSize: "32px", marginBottom: "16px" }}>
-          How it works
-        </h2>
+        <h2 style={{ fontSize: "32px", marginBottom: "16px" }}>How it works</h2>
 
         <div style={{ display: "grid", gap: "20px" }}>
           <div>
@@ -109,13 +105,16 @@ export default function Home() {
           </div>
 
           <div>
-            💬 <strong>Get up to 5 local offers</strong>
+            💬 <strong>Get up to 3 local offers</strong>
             <p>Local handymen send you their price offers.</p>
           </div>
 
           <div>
             ✅ <strong>Choose the best offer</strong>
-            <p>Select the handyman that fits your needs.</p>
+            <p>
+              Select a price, scope and appointment. Contact details unlock
+              after the selected handyman pays their booking fee.
+            </p>
           </div>
 
           <div>
@@ -145,7 +144,8 @@ export default function Home() {
         </h2>
 
         <p style={{ fontSize: "18px", lineHeight: 1.6 }}>
-          Get local repair jobs. Work on your schedule. Get paid per task.
+          Get local small-repair jobs. Join and send offers for free. Pay $10
+          only when a customer selects your offer.
         </p>
       </section>
     </main>

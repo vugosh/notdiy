@@ -1,4 +1,5 @@
-import "mapbox-gl/dist/mapbox-gl.css";   // ✅ Mapbox üçün əlavə etdik
+import "./globals.css";
+import "mapbox-gl/dist/mapbox-gl.css"; // ✅ Mapbox üçün əlavə etdik
 import Link from "next/link";
 
 export default function RootLayout({
@@ -37,10 +38,10 @@ export default function RootLayout({
             {/* LOGO */}
             <a href="/" style={{ display: "inline-block", flex: "0 0 auto" }}>
               <img
-                src="/notdiy-logo.png"
+                src="/notdiy-logo.svg"
                 alt="notDIY"
                 style={{
-                  height: "30px",
+                  height: "42px",
                   cursor: "pointer",
                   display: "block",
                 }}
@@ -59,7 +60,7 @@ export default function RootLayout({
               }}
             >
               <a
-                href="#how-it-works"
+                href="/#how-it-works"
                 style={{ textDecoration: "none", color: "#000" }}
               >
                 <button style={menuBtn}>How it works</button>
@@ -84,6 +85,15 @@ export default function RootLayout({
 
         {/* PAGE CONTENT */}
         <main style={{ paddingTop: "120px" }}>{children}</main>
+        <footer
+          className="nd"
+          style={{ borderTop: "1px solid #eee", paddingTop: 24 }}
+        >
+          <Link href="/booking-policy">
+            Booking fees, cancellation and refund policy
+          </Link>
+          <p>Small home repairs in Philadelphia and nearby communities.</p>
+        </footer>
       </body>
     </html>
   );

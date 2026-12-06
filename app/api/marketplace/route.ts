@@ -1,0 +1,640 @@
+import {randomUUID,createHmac} from "node:crypto";
+import {deliverNotifications} from "@/lib/notifications";
+import { NextResponse } from "next/server";
+import {
+  database,
+  payments,
+  result,
+  optionalResult,
+  authenticated,
+  customerRequest,
+  bookingAction,
+  chargeBooking,
+  refundBooking,
+  reconcilePayment,
+  siteUrl,
+  expirePendingBooking,
+} from "@/lib/marketplace-server";
+import {
+  POLICY_VERSION,
+  validOffer,
+  contactUnlocked,
+} from "@/lib/booking-policy";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const customerActions = new Set(["track", "select", "customer_action", "legacy_customer_complete"]);
+const reasons = new Set([
+  "cancel",
+  "reschedule",
+  "mark_complete",
+  "confirm_complete",
+  "request_refund",
+  "report_problem",
+]);
+function publicBooking(b: Record<string, unknown> | null) {
+  if (!b) return null;
+  const { payment_intent_id, refund_id, ...safe } = b;
+  void payment_intent_id;
+  void refund_id;
+  return safe;
+}
+export async function POST(req: Request) {
+  try {
+    // Same-origin JSON requests only. Bearer auth protects handyman/admin operations.
+    const origin = req.headers.get("origin");
+    if (origin && origin !== siteUrl())
+      return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+    const body = await req.json();
+    const action = String(body.action || "");
+    const db = database();
+    if(action==='create_request') {
+      const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
+      const key=createHmac('sha256',process.env.SUPABASE_SERVICE_ROLE_KEY!).update('request:'+ip).digest('hex');
+      if(!result(await db.rpc('nd_rate_limit',{p_key:key})))throw new Error('Too many requests. Please try again later.');
+      const data=body.request||{};
+      for(const field of ['first_name','last_name','email','phone','address','zip','title','description']) if(typeof data[field]!=='string'||!data[field].trim()||data[field].length>4000)throw new Error('Enter all required request details.');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)||!/^\d{5}$/.test(data.zip))throw new Error('Enter a valid email and ZIP code.');
+      if(!Array.isArray(data.media_urls)||data.media_urls.length<1||data.media_urls.length>10||data.media_urls.some((url:unknown)=>typeof url!=='string'||!url.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL+'/storage/v1/object/public/request-media/')))throw new Error('Invalid repair media.');
+      if(!Number.isFinite(data.lat)||!Number.isFinite(data.lng)||Math.abs(data.lat)>90||Math.abs(data.lng)>180)throw new Error('Invalid ZIP location.');
+      const tracking=randomUUID().replaceAll('-','');
+      const created=result(await db.from('requests').insert({first_name:data.first_name.trim(),last_name:data.last_name.trim(),email:data.email.trim().toLowerCase(),phone:data.phone.trim(),address:data.address.trim(),zip:data.zip,title:data.title.trim(),description:data.description.trim(),media_urls:data.media_urls,lat:data.lat,lng:data.lng,status:'new',tracking_number:tracking}).select('id').single());
+      result(await db.from('nd_notifications').insert({recipient:data.email.trim().toLowerCase(),subject:'Your NotDIY repair request',message:'Your tracking number is '+tracking+'. Keep it secure. View your request and offers at '+siteUrl()+'/track. NotDIY is free for customers.'}));
+      const delivery=await deliverNotifications();
+      return NextResponse.json({id:created.id,tracking_number:tracking,email_configured:delivery.configured});
+    }
+    if (customerActions.has(action)) {
+      const r = await customerRequest(req, body);
+      if(action==='legacy_customer_complete') {
+        if(r.job_status!=='waiting_customer_confirmation') throw new Error('Booking is not ready for completion.');
+        result(await db.from('requests').update({job_status:'completed',completed_at:new Date().toISOString()}).eq('id',r.id).eq('job_status','waiting_customer_confirmation'));
+        return NextResponse.json({ok:true});
+      }
+      if (action === "select") {
+        if (process.env.BOOKING_FEES_ENABLED !== "true")
+          throw new Error("Booking fees are not enabled yet.");
+        const pending = result(
+          await db
+            .from("nd_bookings")
+            .select("id")
+            .eq("request_id", r.id)
+            .eq("status", "pending_payment"),
+        );
+        for (const item of pending) await expirePendingBooking(item.id);
+        const b = result(
+          await db.rpc("nd_select_offer", {
+            p_request: r.id,
+            p_offer: body.offer_id,
+          }),
+        );
+        try {
+          await chargeBooking(b.id);
+        } catch (error) {
+          console.error(
+            "Booking payment pending",
+            error instanceof Error ? error.message : "Unknown",
+          );
+        }
+        await deliverNotifications(b.id);
+        return NextResponse.json({
+          ok: true,
+          message:
+            "Selection received. Contact details unlock after the handyman’s $10 fee is paid.",
+        });
+      }
+      if (action === "customer_action") {
+        if (
+          !reasons.has(body.booking_action) ||
+          ![
+            "cancel",
+            "reschedule",
+            "confirm_complete",
+            "report_problem",
+          ].includes(body.booking_action)
+        )
+          throw new Error("Invalid action");
+        const b = result(
+          await db
+            .from("nd_bookings")
+            .select("*")
+            .eq("id", body.booking_id)
+            .eq("request_id", r.id)
+            .single(),
+        );
+        await bookingAction(
+          b.id,
+          "customer",
+          body.booking_action,
+          details(body),
+        );
+        return NextResponse.json({ ok: true });
+      }
+      const pending = result(
+        await db
+          .from("nd_bookings")
+          .select("id")
+          .eq("request_id", r.id)
+          .eq("status", "pending_payment"),
+      );
+      for (const item of pending) await expirePendingBooking(item.id);
+      const offers = result(
+        await db
+          .from("nd_offers")
+          .select(
+            "id,price_cents,scope,materials,exclusions,appointment_at,expires_at,created_at,handyman_id",
+          )
+          .eq("request_id", r.id)
+          .order("created_at"),
+      );
+      const bookings = result(
+        await db
+          .from("nd_bookings")
+          .select("*")
+          .eq("request_id", r.id)
+          .order("created_at", { ascending: false }),
+      );
+      const b =
+        bookings.find((x) => x.status !== "cancelled") || bookings[0] || null;
+      const offered = await Promise.all(
+        offers.map(async (o) => {
+          const p = optionalResult(
+            await db
+              .from("handyman_profiles")
+              .select("full_name")
+              .eq("id", o.handyman_id)
+              .maybeSingle(),
+          );
+          return { ...o, handyman_name: p?.full_name || "Local handyman" };
+        }),
+      );
+      let contact = null;
+      if (contactUnlocked(b)) {
+        const p = optionalResult(
+          await db
+            .from("handyman_profiles")
+            .select("full_name,phone")
+            .eq("id", b.handyman_id)
+            .maybeSingle(),
+        );
+        const u = await db.auth.admin.getUserById(b.handyman_id);
+        contact = { ...p, email: u.data.user?.email };
+      }
+      const events = b
+        ? result(
+            await db
+              .from("nd_booking_events")
+              .select("actor,action,details,created_at")
+              .eq("booking_id", b.id)
+              .order("created_at", { ascending: false })
+              .limit(30),
+          )
+        : [];
+      const legacyOffers=result(await db.from('offers').select('id,handyman_id,price_cents,message,status').eq('request_id',r.id));
+      const legacyAccepted=legacyOffers.find(o=>o.status==='accepted');
+      let legacyContact=null;
+      if(legacyAccepted){const p=optionalResult(await db.from('handyman_profiles').select('full_name,phone').eq('id',legacyAccepted.handyman_id).maybeSingle()); const u=await db.auth.admin.getUserById(legacyAccepted.handyman_id);legacyContact={...p,email:u.data.user?.email};}
+      return NextResponse.json({
+        legacy:{offers:legacyOffers,contact:legacyContact,job_status:r.job_status},
+        request: {
+          id: r.id,
+          title: r.title,
+          description: r.description,
+          zip: r.zip,
+          media_urls: r.media_urls,
+        },
+        offers: offered,
+        booking: publicBooking(b),
+        events,
+        contact,
+      });
+    }
+    const user = await authenticated(req);
+    if (action === "billing") {
+      const billing = optionalResult(
+        await db
+          .from("nd_billing")
+          .select("payment_method_id,consent_version,skills,service_zips")
+          .eq("handyman_id", user.id)
+          .maybeSingle(),
+      );
+      return NextResponse.json({
+        ready:
+          !!billing?.payment_method_id &&
+          billing.consent_version === POLICY_VERSION,
+        skills: billing?.skills || "",
+        service_zips: billing?.service_zips || "",
+      });
+    }
+    if (action === "setup_card") {
+      if (body.consent !== true)
+        throw new Error("Agree to the booking fee to save a card.");
+      const skills = String(body.skills || "").trim(),
+        zips = String(body.service_zips || "").trim();
+      if (!skills || !zips || skills.length > 2000 || zips.length > 1000)
+        throw new Error("Enter skills and service ZIP codes.");
+      let b = optionalResult(
+        await db
+          .from("nd_billing")
+          .select("*")
+          .eq("handyman_id", user.id)
+          .maybeSingle(),
+      );
+      if (!b?.stripe_customer_id) {
+        const c = await payments().customers.create(
+          { email: user.email, metadata: { handyman_id: user.id } },
+          { idempotencyKey: "nd-customer-" + user.id },
+        );
+        result(
+          await db
+            .from("nd_billing")
+            .upsert(
+              { handyman_id: user.id, stripe_customer_id: c.id },
+              { onConflict: "handyman_id" },
+            ),
+        );
+        b = { stripe_customer_id: c.id };
+      }
+      result(
+        await db
+          .from("nd_billing")
+          .update({
+            consent_version: POLICY_VERSION,
+            consent_at: new Date().toISOString(),
+            skills,
+            service_zips: zips,
+          })
+          .eq("handyman_id", user.id),
+      );
+      const session = await payments().checkout.sessions.create({
+        mode: "setup",
+        customer: b.stripe_customer_id,
+        payment_method_types: ["card"],
+        setup_intent_data: { metadata: { handyman_id: user.id } },
+        success_url:
+          siteUrl() + "/handyman/billing?session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: siteUrl() + "/handyman/billing",
+      });
+      return NextResponse.json({ url: session.url });
+    }
+    if (action === "finish_setup") {
+      const session = await payments().checkout.sessions.retrieve(
+        String(body.session_id),
+      );
+      const b = result(
+        await db
+          .from("nd_billing")
+          .select("*")
+          .eq("handyman_id", user.id)
+          .single(),
+      );
+      if (
+        session.mode !== "setup" ||
+        session.customer !== b.stripe_customer_id ||
+        session.status !== "complete"
+      )
+        throw new Error("Card setup is not complete.");
+      const intent = await payments().setupIntents.retrieve(
+        String(session.setup_intent),
+      );
+      if (intent.status !== "succeeded" || !intent.payment_method)
+        throw new Error("Card setup is not complete.");
+      result(
+        await db
+          .from("nd_billing")
+          .update({ payment_method_id: String(intent.payment_method) })
+          .eq("handyman_id", user.id),
+      );
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "offer") {
+      if (!validOffer(body))
+        throw new Error(
+          "Enter a valid price, scope, materials, future appointment and expiry.",
+        );
+      result(
+        await db.rpc("nd_create_offer", { p_user: user.id, p_data: body }),
+      );
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "browse") {
+      const lat = Number(body.lat),
+        lng = Number(body.lng),
+        radius = Number(body.radius);
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lng) > 180 ||
+        ![5, 10, 15, 25].includes(radius)
+      )
+        throw new Error("Invalid search area.");
+      const rows = result(
+        await db
+          .from("requests")
+          .select(
+            "id,title,description,zip,created_at,lat,lng,media_urls,job_status",
+          )
+          .not("lat", "is", null)
+          .gte("lat", lat - radius / 69)
+          .lte("lat", lat + radius / 69)
+          .order("created_at", { ascending: false })
+          .limit(200),
+      );
+      const ids = rows.map((r) => r.id);
+      const active = ids.length
+        ? result(
+            await db
+              .from("nd_bookings")
+              .select("request_id")
+              .in("request_id", ids)
+              .neq("status", "cancelled"),
+          )
+        : [];
+      const old = ids.length
+        ? result(
+            await db
+              .from("offers")
+              .select("request_id")
+              .in("request_id", ids)
+              .eq("status", "accepted"),
+          )
+        : [];
+      const offers = ids.length
+        ? result(
+            await db
+              .from("nd_offers")
+              .select("request_id,expires_at")
+              .in("request_id", ids)
+              .gt("expires_at", new Date().toISOString()),
+          )
+        : [];
+      const blocked = new Set([...active, ...old].map((b) => b.request_id));
+      const jobs = rows
+        .filter(
+          (r) =>
+            !blocked.has(r.id) &&
+            ![
+              "in_progress",
+              "completed",
+              "waiting_customer_confirmation",
+              "dispute",
+            ].includes(r.job_status) &&
+            offers.filter((o) => o.request_id === r.id).length < 3,
+        )
+        .map((r) => {
+          const rad = Math.PI / 180;
+          const a =
+            Math.sin(((Number(r.lat) - lat) * rad) / 2) ** 2 +
+            Math.cos(lat * rad) *
+              Math.cos(Number(r.lat) * rad) *
+              Math.sin(((Number(r.lng) - lng) * rad) / 2) ** 2;
+          return {
+            id: r.id,
+            title: r.title,
+            description: r.description,
+            zip: r.zip,
+            media_urls: r.media_urls,
+            created_at: r.created_at,
+            distance_miles:
+              3959 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)),
+            public_lat: Math.round(Number(r.lat) * 100) / 100,
+            public_lng: Math.round(Number(r.lng) * 100) / 100,
+          };
+        })
+        .filter((r) => r.distance_miles <= radius);
+      return NextResponse.json({ jobs });
+    }
+    if(action==='legacy_handyman_complete') {
+      const old=optionalResult(await db.from('offers').select('id').eq('request_id',body.request_id).eq('handyman_id',user.id).eq('status','accepted').maybeSingle());
+      if(!old) throw new Error('No accepted legacy job found.');
+      result(await db.from('requests').update({job_status:'waiting_customer_confirmation',completed_marked_at:new Date().toISOString()}).eq('id',body.request_id).not('job_status','in','(completed,waiting_customer_confirmation)'));
+      return NextResponse.json({ok:true});
+    }
+    if (action === "dashboard") {
+      const pending = result(
+        await db
+          .from("nd_bookings")
+          .select("id")
+          .eq("handyman_id", user.id)
+          .eq("status", "pending_payment"),
+      );
+      for (const item of pending) await expirePendingBooking(item.id);
+      const offers = result(
+        await db
+          .from("nd_offers")
+          .select("*")
+          .eq("handyman_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      );
+      const bookings = result(
+        await db
+          .from("nd_bookings")
+          .select("*")
+          .eq("handyman_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      );
+      const items = await Promise.all(
+        offers.map(async (o) => {
+          const r = result(
+            await db
+              .from("requests")
+              .select("*")
+              .eq("id", o.request_id)
+              .single(),
+          );
+          const b = bookings.find((b) => b.offer_id === o.id) || null;
+          const events = b
+            ? result(
+                await db
+                  .from("nd_booking_events")
+                  .select("actor,action,details,created_at")
+                  .eq("booking_id", b.id)
+                  .order("created_at", { ascending: false })
+                  .limit(20),
+              )
+            : [];
+          return {
+            offer: o,
+            request: {
+              title: r.title,
+              description: r.description,
+              zip: r.zip,
+              media_urls: r.media_urls,
+            },
+            booking: publicBooking(b),
+            events,
+            contact: contactUnlocked(b)
+              ? {
+                  name: [r.first_name, r.last_name].filter(Boolean).join(" "),
+                  email: r.email,
+                  phone: r.phone,
+                  address: r.address,
+                }
+              : null,
+          };
+        }),
+      );
+      const oldOffers=result(await db.from('offers').select('*').eq('handyman_id',user.id).order('created_at',{ascending:false}));
+      const legacy=await Promise.all(oldOffers.map(async o=>{const r=result(await db.from('requests').select('*').eq('id',o.request_id).single());return {offer:o,request:{id:r.id,title:r.title,description:r.description,job_status:r.job_status},contact:o.status==='accepted'?{name:[r.first_name,r.last_name].filter(Boolean).join(' '),email:r.email,phone:r.phone,address:r.address}:null};}));
+      const tx=result(await db.from('wallet_transactions').select('amount_cents').eq('handyman_id',user.id));
+      await deliverNotifications();
+      return NextResponse.json({ items,legacy,legacy_wallet_cents:tx.reduce((sum,t)=>sum+Number(t.amount_cents),0) });
+    }
+    if (action === "payment_recovery") {
+      const b = result(
+        await db
+          .from("nd_bookings")
+          .select("*")
+          .eq("id", body.booking_id)
+          .eq("handyman_id", user.id)
+          .single(),
+      );
+      if (b.status !== "pending_payment")
+        throw new Error("This booking no longer needs payment.");
+      await chargeBooking(b.id);
+      const current = result(
+        await db.from("nd_bookings").select("*").eq("id", b.id).single(),
+      );
+      if (current.payment_status === "paid")
+        return NextResponse.json({ paid: true });
+      const intent = await payments().paymentIntents.retrieve(
+        current.payment_intent_id,
+      );
+      if (intent.status === "succeeded") {
+        await reconcilePayment(intent);
+        return NextResponse.json({ paid: true });
+      }
+      const billing = result(
+        await db
+          .from("nd_billing")
+          .select("payment_method_id")
+          .eq("handyman_id", user.id)
+          .single(),
+      );
+      return NextResponse.json({
+        client_secret: intent.client_secret,
+        payment_method: billing.payment_method_id,
+      });
+    }
+    if (action === "handyman_action") {
+      if (
+        !reasons.has(body.booking_action) ||
+        ![
+          "cancel",
+          "reschedule",
+          "mark_complete",
+          "request_refund",
+          "report_problem",
+        ].includes(body.booking_action)
+      )
+        throw new Error("Invalid action");
+      const b = result(
+        await db
+          .from("nd_bookings")
+          .select("*")
+          .eq("id", body.booking_id)
+          .eq("handyman_id", user.id)
+          .single(),
+      );
+      await bookingAction(b.id, "handyman", body.booking_action, details(body));
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "admin_list" || action === "admin_action") {
+      const admin = optionalResult(
+        await db
+          .from("nd_admins")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+      );
+      if (!admin)
+        return NextResponse.json(
+          { error: "Administrator access required." },
+          { status: 403 },
+        );
+      if (action === "admin_list") {
+        const bookings = result(
+          await db
+            .from("nd_bookings")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(100),
+        );
+        const events = result(
+          await db
+            .from("nd_booking_events")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(300),
+        );
+        const notifications=result(await db.from('nd_notifications').select('id,booking_id,delivered_at,attempts,created_at').is('delivered_at',null).limit(50));
+        return NextResponse.json({ bookings, events,notifications,email_configured:!!process.env.RESEND_API_KEY&&!!process.env.NOTIFICATION_FROM_EMAIL });
+      }
+      if (
+        ![
+          "approve_refund",
+          "reject_refund",
+          "retry_refund",
+          "reconcile_payment",
+        ].includes(body.booking_action)
+      )
+        throw new Error("Invalid admin action");
+      if (body.booking_action === "reconcile_payment") {
+        const b = result(
+          await db
+            .from("nd_bookings")
+            .select("*")
+            .eq("id", body.booking_id)
+            .single(),
+        );
+        if (b.payment_intent_id)
+          await reconcilePayment(
+            await payments().paymentIntents.retrieve(b.payment_intent_id),
+          );
+      } else if (body.booking_action === "retry_refund")
+        await refundBooking(body.booking_id);
+      else {
+        await bookingAction(
+          body.booking_id,
+          "admin:" + user.id,
+          body.booking_action,
+          details(body),
+        );
+        if (body.booking_action === "approve_refund")
+          await refundBooking(body.booking_id);
+      }
+      return NextResponse.json({ ok: true });
+    }
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Request failed";
+    // Do not return database internals or payment details to the browser.
+    console.error("Marketplace request failed:", message);
+    const safe =
+      /^(Please |Enter |Choose |Offer |A booking|A legacy|Request |This request|This booking|Add a|Agree |Card setup|Booking |Completed |No |Too many|Invalid |Only |An |Unknown |A refund)/.test(
+        message,
+      )
+        ? message
+        : "Could not complete this action. Please try again or contact support.";
+    return NextResponse.json({ error: safe }, { status: 400 });
+  }
+}
+function details(body: Record<string, unknown>) {
+  const reason = String(body.reason || "").trim();
+  if (
+    [
+      "cancel",
+      "request_refund",
+      "report_problem",
+      "approve_refund",
+      "reject_refund",
+    ].includes(String(body.booking_action)) &&
+    (!reason || reason.length > 4000)
+  )
+    throw new Error("Enter a reason (up to 4,000 characters).");
+  const appointment_at = body.appointment_at
+    ? new Date(String(body.appointment_at)).toISOString()
+    : undefined;
+  return { reason, ...(appointment_at ? { appointment_at } : {}) };
+}
