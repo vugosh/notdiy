@@ -1,153 +1,31 @@
+import Link from "next/link";
+import { bookingsOpen } from "@/lib/launch-status";
+
+const steps = [
+  ["Show us what needs fixing", "Describe the problem and add a photo or short video. No need to set a price."],
+  ["Compare up to 3 estimates", "Local handymen offer a price range, explain what’s included, and suggest a time."],
+  ["Choose your handyman", "After the handyman’s $10 booking fee is paid, you can contact each other and confirm the visit."],
+  ["Agree on the price. Get it fixed.", "The handyman checks the job on site. Agree on the final price before work starts, then pay them directly after the repair."],
+];
 export default function Home() {
-  return (
-    <main
-      style={{
-        backgroundColor: "#ffffff",
-        color: "#000000",
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        fontFamily: "Arial, sans-serif",
-        padding: "48px 24px 80px",
-        textAlign: "center",
-        gap: "80px",
-      }}
-    >
-      {/* HERO */}
-      <div style={{ maxWidth: "600px", width: "100%" }}>
-        <h1 style={{ fontSize: "48px", marginBottom: "12px" }}>notDIY</h1>
-
-        <p style={{ fontSize: "18px", marginBottom: "32px" }}>
-          Hire a local Handyman for small repairs.
-        </p>
-
-        {/* PRIMARY ACTIONS */}
-        <div
-          style={{
-            display: "flex",
-            gap: 16,
-            justifyContent: "center",
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          <a
-            href="/request"
-            style={{
-              padding: "15px 24px",
-              background: "#000",
-              color: "#ff4D00",
-              fontSize: "20px",
-              fontWeight: 700,
-              textDecoration: "none",
-              borderRadius: 6,
-              display: "inline-block",
-            }}
-          >
-            Request a Handyman
-          </a>
-
-          <span
-            style={{
-              fontSize: "14px",
-              color: "#666",
-              fontWeight: 600,
-            }}
-          >
-            or
-          </span>
-
-          <a
-            href="/track"
-            style={{
-              padding: "15px 24px",
-              background: "#fff",
-              color: "#000",
-              border: "1px solid #000",
-              fontSize: "20px",
-              fontWeight: 700,
-              textDecoration: "none",
-              borderRadius: 6,
-              display: "inline-block",
-            }}
-          >
-            View your request and offers
-          </a>
-        </div>
-
-        <p style={{ marginTop: "12px", fontSize: "14px", color: "#555" }}>
-          Free for customers. Pay your handyman directly after the repair.
-        </p>
-
-        <div
-          id="request"
-          style={{ marginTop: "120px", scrollMarginTop: "120px" }}
-        />
+  const open = bookingsOpen();
+  return <div className="home">
+    <section className="hero shell">
+      <div className="hero-copy"><p className="eyebrow"><span className="status-dot" /> Philadelphia & nearby suburbs</p><h1>Small repairs.<br /><span>One less thing to do.</span></h1><p className="hero-description">A loose cabinet hinge. A door that won’t close. Find local help for the little things around your home.</p><div className="hero-actions"><Link className="button" href={open ? "/request" : "#how-it-works"}>{open ? "Post a repair" : "See how it works"} <span aria-hidden="true">→</span></Link><Link className="button button-secondary" href="/track">View my request</Link></div><p className="hero-note"><span aria-hidden="true">✓</span> Free for customers. Pay your handyman directly.</p></div>
+      <div className="home-illustration" role="img" aria-label="Examples of small repairs: cabinet hinges, door adjustments, shelves, and furniture assembly">
+        <div className="illustration-grid" /><svg viewBox="0 0 420 360" fill="none" aria-hidden="true"><path d="M72 164L210 48L348 164" stroke="#24342D" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/><path d="M101 146V304H319V146" fill="#fff" stroke="#24342D" strokeWidth="8" strokeLinejoin="round"/><rect x="185" y="217" width="55" height="87" rx="5" fill="#F8E9DA" stroke="#24342D" strokeWidth="6"/><circle cx="224" cy="260" r="4" fill="#24342D"/><rect x="131" y="180" width="40" height="43" rx="4" fill="#DFEDE7" stroke="#24342D" strokeWidth="6"/><path d="M151 182V221M133 202H170" stroke="#24342D" strokeWidth="4"/><circle cx="291" cy="267" r="48" fill="#C64B25"/><path d="M270 268L285 282L312 252" stroke="white" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/><path d="M75 310H345" stroke="#24342D" strokeWidth="6" strokeLinecap="round"/></svg>
+        <span className="repair-chip chip-one"><span aria-hidden="true">↗</span> Door adjustments</span><span className="repair-chip chip-two"><span aria-hidden="true">✓</span> Cabinet hinges</span><span className="repair-chip chip-three"><span aria-hidden="true">＋</span> Shelves & assembly</span><span className="illustration-caption">A little fix goes a long way.</span>
       </div>
-
-      {/* HOW IT WORKS */}
-      <section
-        id="how-it-works"
-        style={{
-          maxWidth: "600px",
-          width: "100%",
-          padding: "30px 0",
-          scrollMarginTop: "80px",
-        }}
-      >
-        <h2 style={{ fontSize: "32px", marginBottom: "16px" }}>How it works</h2>
-
-        <div style={{ display: "grid", gap: "20px" }}>
-          <div>
-            🔧 <strong>Submit a repair request</strong>
-            <p>Describe the problem and upload photos or videos.</p>
-          </div>
-
-          <div>
-            💬 <strong>Get up to 3 local offers</strong>
-            <p>Local handymen send you estimated price ranges.</p>
-          </div>
-
-          <div>
-            ✅ <strong>Choose the best offer</strong>
-            <p>
-              Select an estimated price range, scope and appointment. Contact details unlock
-              after the selected handyman pays their booking fee.
-            </p>
-          </div>
-
-          <div>
-            🛠️ <strong>Get it fixed</strong>
-            <p>The handyman completes the repair.</p>
-          </div>
-
-          <div>
-            💰 <strong>Pay the handyman directly</strong>
-            <p>Pay after the job is done.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* BECOME A HANDYMAN */}
-      <section
-        id="become-handyman"
-        style={{
-          maxWidth: "900px",
-          width: "100%",
-          padding: "80px 0",
-          scrollMarginTop: "120px",
-        }}
-      >
-        <h2 style={{ fontSize: "32px", marginBottom: "16px" }}>
-          Become a Handyman
-        </h2>
-
-        <p style={{ fontSize: "18px", lineHeight: 1.6 }}>
-          Get local small-repair jobs. Join and send offers for free. Pay $10
-          only when a customer selects your offer.
-        </p>
-      </section>
-    </main>
-  );
+    </section>
+    <div className="value-strip"><div className="shell"><p><span aria-hidden="true">01</span> Describe it. Don’t price it.</p><p><span aria-hidden="true">02</span> Compare local estimates.</p><p><span aria-hidden="true">03</span> Pay your handyman directly.</p></div></div>
+    <section id="how-it-works" className="home-section shell"><div className="section-heading"><div><p className="eyebrow">From a small problem to a plan</p><h2>A simpler way to get it fixed.</h2></div><p>You bring the problem.<br />Local handymen bring the know-how.</p></div><ol className="steps-grid">{steps.map(([title,description],i)=><li key={title}><span className="step-number">0{i+1}</span><h3>{title}</h3><p>{description}</p></li>)}</ol></section>
+    <section className="home-section shell two-column"><div><p className="eyebrow">The small stuff matters</p><h2>For the jobs that<br />keep getting put off.</h2><p className="section-lead">Show the problem clearly so a handyman can tell you how they can help.</p><Link className="text-link" href="/request">{open ? "Tell us what needs fixing" : "Repair requests open soon"} <span aria-hidden="true">→</span></Link></div><div className="repair-examples">{["Doors, handles & hinges","Cabinet adjustments","Shelves & wall mounting","Furniture assembly"].map((x,i)=><div key={x}><span className="example-icon" aria-hidden="true">{["↗","⌑","⊞","＋"][i]}</span><h3>{x}</h3></div>)}<p>Not for emergencies. For an immediate hazard, contact an appropriate emergency service.</p></div></section>
+    <section id="for-handymen" className="pro-section shell"><div><p className="eyebrow">Good at the little things?</p><h2>Find small jobs.<br />Build local connections.</h2><p>Join for free and send free estimates. You pay NotDIY a flat $10 only when a customer selects your offer. The customer pays you directly for the repair.</p><Link className="button" href="/handyman/signup">Join as a handyman <span aria-hidden="true">→</span></Link><Link className="pro-signin" href="/handyman/login">Already joined? Sign in</Link></div><div className="fee-card"><span className="fee-label">Simple pricing for handymen</span><div><strong>$0</strong><span>to join and send offers</span></div><div><strong>$10</strong><span>only when you’re selected</span></div><p>Cancellation does not automatically qualify for a refund.</p><Link href="/booking-policy">Read the fee & refund policy →</Link></div></section>
+    <section className="home-section shell faq-section"><div><p className="eyebrow">A few useful answers</p><h2>Before you get started.</h2></div><div className="faq-list">
+      <details><summary>Do customers pay NotDIY?</summary><p>No. Posting a repair, comparing estimates, and choosing a handyman are free. You pay your handyman directly after the repair.</p></details>
+      <details><summary>Is the price range a fixed quote?</summary><p>No. It’s an estimate based on your description and photos. After inspecting the job, the handyman should give an exact price close to that range. Any increase needs a clear explanation and your approval before work starts.</p></details>
+      <details><summary>When are my contact details shared?</summary><p>Your name, full address, phone number, and email stay hidden until the selected handyman’s booking fee is paid. Before that, handymen see your repair details and ZIP code. Keep personal details out of photos and descriptions.</p></details>
+      <details><summary>Where does NotDIY work?</summary><p>{open ? "NotDIY serves small home repairs in Philadelphia and nearby suburbs. Use your ZIP code to find local help." : "We’re preparing to launch in Philadelphia and nearby suburbs. Repair requests and bookings will open after our launch checks are complete."}</p></details>
+    </div></section>
+  </div>;
 }

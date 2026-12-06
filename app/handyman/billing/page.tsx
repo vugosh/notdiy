@@ -31,16 +31,15 @@ export default function Billing() {
     load();
   }, []);
   return (
-    <div className="nd">
-      <h1>Payment settings</h1>
+    <div className="nd" style={{maxWidth:760}}>
+      <p className="eyebrow">Your account</p><h1>Skills, area & payment card</h1>
       <p>
-        Customers pay you directly. Offers are free. Your saved card is charged
-        $10 when a customer selects your offer.
+        Tell customers what you do and where you work. Add a card for the $10 fee charged only when a customer selects your offer.
       </p>
-      <p>
+      <p className={"status-pill " + (ready ? "" : "is-pending")}>
         {ready
-          ? "Payment card ready."
-          : "Add a card before sending your first offer."}
+          ? "Card ready for bookings"
+          : "Card setup needed before your first offer"}
       </p>
       <form
         className="nd-card"
@@ -101,7 +100,7 @@ export default function Billing() {
               ? "Update card and settings"
               : "Add card securely"}
         </button>
-        <p>No booking fee is charged during card setup.</p>
+        <p>You won’t be charged for adding a card or sending estimates. Card details are entered securely with Stripe.</p>
       </form>
       {message && <p role="status">{message}</p>}
       <Link href="/handyman/dashboard">Return to dashboard</Link>

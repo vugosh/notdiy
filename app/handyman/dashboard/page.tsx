@@ -68,9 +68,9 @@ export default function Dashboard() {
   }
   return (
     <div className="nd">
-      <h1>Handyman dashboard</h1>
-      <p>Free offers. $10 when selected. Customers pay you directly.</p>
-      <div className="nd-actions">
+      <p className="eyebrow">Your workspace</p><h1>My offers & bookings</h1>
+      <p>See the estimates you’ve sent, check appointments, and manage your bookings.</p>
+      <div className="workspace-nav">
         <Link href="/repair-jobs">Find nearby jobs</Link>
         <Link href="/handyman/billing">Card and service settings</Link>
         <Link href="/booking-policy">Fee and refund policy</Link>
@@ -85,7 +85,7 @@ export default function Dashboard() {
       {loading ? (
         <p>Loading…</p>
       ) : items.length === 0 ? (
-        <p>No offers yet. Add your card, then find a nearby repair.</p>
+        <div className="empty-state"><h2>Your next small job starts here.</h2><p>Set up your card, skills, and service ZIP codes. Then browse nearby repairs and send your first free estimate.</p><Link className="button" href="/repair-jobs">Find nearby jobs →</Link></div>
       ) : (
         items.map((item) => (
           <article className="nd-card" key={item.offer.id}>

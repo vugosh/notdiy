@@ -44,10 +44,11 @@ export default function BookingControls({
     );
   return (
     <section className="nd-card">
-      <h3>Booking: {booking.status.replaceAll("_", " ")}</h3>
+      <span className={"status-pill " + (booking.status === "pending_payment" ? "is-pending" : ["cancelled","completed"].includes(booking.status) ? "is-closed" : "")}>{({pending_payment:"Waiting for booking confirmation",confirmed:"Booking confirmed",awaiting_confirmation:"Waiting for completion confirmation",completed:"Repair completed",cancelled:"Booking cancelled"} as Record<string,string>)[booking.status] || booking.status}</span>
+      <h3>Your booking</h3>
       <p>Appointment: {when(booking.appointment_at)}</p>
       <p>
-        Booking fee: {booking.payment_status.replaceAll("_", " ")}
+        {actor === "customer" ? "Handyman’s NotDIY fee" : "Your NotDIY fee"}: {booking.payment_status.replaceAll("_", " ")}
         {booking.refund_status ? " · Refund: " + booking.refund_status : ""}
       </p>
       {booking.status === "pending_payment" && (
@@ -129,7 +130,7 @@ export default function BookingControls({
             );
           }}
         >
-          <h4>{mode.replaceAll("_", " ")}</h4>
+          <h4>{({cancel:"Cancel this booking",reschedule:"Suggest a new appointment",request_refund:"Request a fee refund",report_problem:"Report a problem"} as Record<string,string>)[mode] || mode}</h4>
           {mode === "cancel" && (
             <p>
               Cancellation does not automatically refund a confirmed
@@ -178,7 +179,7 @@ export default function BookingControls({
           )}
           <div className="nd-actions">
             <button disabled={busy} type="submit">
-              {busy ? "Saving…" : "Submit"}
+              {busy ? "Saving…" : mode === "cancel" ? "Confirm cancellation" : mode === "reschedule" ? "Send new appointment" : "Send request"}
             </button>
             <button type="button" onClick={() => setMode("")}>
               Go back

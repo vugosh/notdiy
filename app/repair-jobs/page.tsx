@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Dialog from "@/components/Dialog";
 import Map, { Marker } from "react-map-gl/mapbox";
 import { marketplace } from "@/lib/marketplace-client";
 type Job = {
@@ -100,9 +101,9 @@ export default function Jobs() {
   }
   return (
     <div className="nd">
-      <h1>Nearby small repairs</h1>
-      <p>Sending offers is free. Only the selected handyman pays $10.</p>
-      <div className="nd-actions">
+      <p className="eyebrow">For handymen</p><h1>Find a small job nearby</h1>
+      <p>Search by ZIP code and travel distance. Send estimates for free; pay $10 only when a customer selects you.</p>
+      <div className="workspace-nav">
         <Link href="/handyman/dashboard">Dashboard</Link>
         <Link href="/handyman/billing">Payment settings</Link>
       </div>
@@ -113,7 +114,7 @@ export default function Jobs() {
         </p>
       )}
       <form
-        className="nd-card"
+        className="nd-card search-form"
         onSubmit={(e) => {
           e.preventDefault();
           search();
@@ -124,6 +125,9 @@ export default function Jobs() {
           <input
             required
             pattern="[0-9]{5}"
+            inputMode="numeric"
+            maxLength={5}
+            autoComplete="postal-code"
             value={zip}
             onChange={(e) => setZip(e.target.value)}
           />
@@ -208,6 +212,9 @@ export default function Jobs() {
             disabled={!ready || busy || sent.includes(j.id)}
             onClick={() => {
               setSelected(j);
+              setMessage("");
+              setPrice("");
+              setPriceMax("");
               setScope("");
               setMaterials("");
               setExclusions("");
@@ -220,11 +227,12 @@ export default function Jobs() {
         </article>
       ))}
       {selected && (
-        <section className="nd-card">
-          <h2>Offer for {selected.title}</h2>
+        <Dialog title={"Your estimate: " + selected.title} onClose={() => setSelected(null)}>
+          <p>Be clear about what you can do and what the price range includes. The customer will compare your estimate with up to two others.</p>
+          {message && <p className="nd-notice" role="alert">{message}</p>}
           <form onSubmit={offer}>
             <label>
-              Estimated minimum price ($)
+              Estimated minimum ($)
               <input
                 required
                 type="number"
@@ -236,12 +244,12 @@ export default function Jobs() {
               />
             </label>
             <label>
-              Estimated maximum price ($)
+              Estimated maximum ($)
               <input required type="number" min={price || "10"} max="10000" step="0.01" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} />
             </label>
-            <p>This is an estimate. Inspect the job on site, then agree on an exact price close to this range before starting work. Explain any increase and get customer approval.</p>
+            <p>Give a realistic range based on the posted details. After the on-site inspection, agree on an exact price close to that range before starting work. Explain any increase and get customer approval.</p>
             <label>
-              Included work
+              What work is included?
               <textarea
                 required
                 minLength={10}
@@ -251,7 +259,7 @@ export default function Jobs() {
               />
             </label>
             <label>
-              Materials included or excluded
+              Are materials included?
               <textarea
                 required
                 maxLength={2000}
@@ -260,7 +268,7 @@ export default function Jobs() {
               />
             </label>
             <label>
-              Assumptions and exclusions
+              What isn’t included?
               <textarea
                 maxLength={2000}
                 value={exclusions}
@@ -277,7 +285,7 @@ export default function Jobs() {
               />
             </label>
             <label>
-              Offer expiry (before the appointment)
+              Accept this estimate by
               <input
                 required
                 type="datetime-local"
@@ -302,7 +310,7 @@ export default function Jobs() {
               </button>
             </div>
           </form>
-        </section>
+        </Dialog>
       )}
     </div>
   );

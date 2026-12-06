@@ -28,9 +28,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="nd" style={{ maxWidth: 520 }}>
-      <h1>Forgot your password?</h1>
-      <p>Enter your NotDIY account email. We’ll send a secure link to choose a new password.</p>
+    <div className="nd auth-page">
+      <p className="eyebrow">Your account</p><h1>Let’s get you back in.</h1>
+      <p>Enter the email you used to join NotDIY. We’ll send a link so you can choose a new password.</p>
       {sent ? (
         <div className="nd-notice" role="status">
           <h2>Check your email</h2>

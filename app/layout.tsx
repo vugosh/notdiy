@@ -1,132 +1,25 @@
 import "./globals.css";
-import "mapbox-gl/dist/mapbox-gl.css"; // ✅ Mapbox üçün əlavə etdik
+import "mapbox-gl/dist/mapbox-gl.css";
 import Link from "next/link";
 import { bookingsOpen } from "@/lib/launch-status";
+import SiteHeader from "@/components/SiteHeader";
 
 export const metadata = {
   title: "NotDIY | Small home repairs in Philadelphia",
-  description: "Describe your small home repair, compare free handyman estimates, and pay your handyman directly. Serving Philadelphia and nearby communities.",
+  description: "Describe your small home repair, compare up to three handyman estimates, and pay your handyman directly. Philadelphia and nearby suburbs.",
 };
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en">
-      <body style={{ margin: 0, fontFamily: "Arial, sans-serif" }}>
-        {/* HEADER */}
-        <header
-          style={{
-            position: "sticky",
-            top: 0,
-            left: 0,
-            right: 0,
-            backgroundColor: "#fff",
-            borderBottom: "1px solid #eee",
-            padding: "14px 24px",
-            paddingTop: "calc(14px + env(safe-area-inset-top))",
-            zIndex: 50,
-          }}
-        >
-          <nav
-            style={{
-              maxWidth: "1100px",
-              margin: "0 auto",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "16px",
-              flexWrap: "wrap",
-            }}
-          >
-            {/* LOGO */}
-            <a href="/" style={{ display: "inline-block", flex: "0 0 auto" }}>
-              <img
-                src="/notdiy-logo.svg"
-                alt="notDIY"
-                style={{
-                  height: "42px",
-                  cursor: "pointer",
-                  display: "block",
-                }}
-              />
-            </a>
-
-            {/* MENU BUTTONS */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                alignItems: "center",
-                gap: "10px",
-                flex: "1 1 auto",
-                flexWrap: "wrap",
-              }}
-            >
-              <a
-                href="/#how-it-works"
-                style={{ textDecoration: "none", color: "#000" }}
-              >
-                <button style={menuBtn}>How it works</button>
-              </a>
-
-              <Link
-                href="/handyman/signup"
-                style={{ textDecoration: "none", color: "#000" }}
-              >
-                <button style={menuBtn}>Become a Handyman</button>
-              </Link>
-
-              <Link
-                href="/handyman/login"
-                style={{ textDecoration: "none", color: "#000" }}
-              >
-                <button style={menuBtn}>Handyman Login</button>
-              </Link>
-            </div>
-          </nav>
-        </header>
-
-        {/* PAGE CONTENT */}
-        <main style={{ paddingTop: "24px" }}>
-          {!bookingsOpen() && <div className="nd nd-notice" role="status">NotDIY is preparing to launch in Philadelphia and nearby communities. Registration is open; repair requests and bookings are not open yet.</div>}
-          {children}
-        </main>
-        <footer
-          className="nd"
-          style={{ borderTop: "1px solid #eee", paddingTop: 24 }}
-        >
-          <Link href="/booking-policy">
-            Booking fees, cancellation and refund policy
-          </Link>
-          <p>Small home repairs in Philadelphia and nearby communities.</p>
-          <p>Questions? <a href="mailto:vugosh@gmail.com">Contact NotDIY support</a></p>
-        </footer>
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const open = bookingsOpen();
+  return <html lang="en"><body>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <SiteHeader openForBookings={open} />
+    {!open && <div className="launch-banner"><div className="shell"><span className="status-dot" aria-hidden="true" /><p><strong>Philadelphia, we’re getting ready.</strong> Repair requests and bookings open soon. <Link href="/handyman/signup">Handymen can join now <span aria-hidden="true">→</span></Link></p></div></div>}
+    <main id="main-content" tabIndex={-1}>{children}</main>
+    <footer className="site-footer"><div className="shell footer-grid">
+      <div><Link href="/" className="brand"><img src="/notdiy-logo.svg" alt="notDIY" width="142" height="40" /></Link><p>Small repairs. Local help.<br />Philadelphia and nearby suburbs.</p></div>
+      <div><h2>For your home</h2><Link href="/request">Post a repair</Link><Link href="/track">View my request</Link><Link href="/#how-it-works">How it works</Link></div>
+      <div><h2>For handymen</h2><Link href="/handyman/signup">Create an account</Link><Link href="/handyman/dashboard">My dashboard</Link><Link href="/booking-policy">Fees & refunds</Link></div>
+      <div><h2>Need a hand?</h2><p>Questions about a request<br />or your account?</p><a href="mailto:vugosh@gmail.com">Email NotDIY support <span aria-hidden="true">↗</span></a></div>
+    </div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} NotDIY</span><span>Customers pay their handyman directly.</span></div></footer>
+  </body></html>;
 }
-
-const menuBtn: React.CSSProperties = {
-  padding: "8px 14px",
-  border: "1px solid #000",
-  background: "#fff",
-  cursor: "pointer",
-  color: "#000",
-  WebkitAppearance: "none",
-  appearance: "none",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-};
-
-const ctaBtn: React.CSSProperties = {
-  padding: "8px 16px",
-  border: "2px solid #000",
-  background: "#000",
-  color: "#fff",
-  cursor: "pointer",
-  fontWeight: 600,
-};

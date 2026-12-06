@@ -67,7 +67,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="nd" style={{ maxWidth: 520 }}>
+    <div className="nd auth-page">
       <h1>Choose a new password</h1>
       {checking && <p role="status">Checking your secure reset link…</p>}
       {done ? <div className="nd-notice" role="status"><h2>Password updated</h2><p>Sign in to NotDIY with your new password.</p><Link href="/handyman/login">Sign in</Link></div> : ready && (

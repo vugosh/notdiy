@@ -11,6 +11,7 @@ import {
   offerRange,
   when,
 } from "@/lib/marketplace-types";
+import Dialog from "@/components/Dialog";
 import BookingControls from "@/components/BookingControls";
 type View = {
   request: Repair;
@@ -34,6 +35,7 @@ export default function Track() {
   async function load(c: Record<string, string>) {
     const r = await marketplace("track", c);
     setView(r);
+    return r;
   }
   useEffect(() => {
     if (!credentials || view?.booking?.status !== "pending_payment") return;
@@ -47,10 +49,8 @@ export default function Track() {
     try {
       await marketplace("select", { ...credentials, offer_id: chosen.id });
       setChosen(null);
-      await load(credentials);
-      setMessage(
-        "Selection received. We will confirm after the handyman’s fee is paid.",
-      );
+      const updated = await load(credentials);
+      setMessage(updated.booking?.status === "confirmed" ? "Your booking is confirmed. Your handyman’s contact details are below." : "Your selection is saved. We’ll confirm the booking after the handyman’s fee is paid.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Selection failed");
     } finally {
@@ -59,12 +59,11 @@ export default function Track() {
   }
   return (
     <div className="nd">
-      <h1>View your request and offers</h1>
+      <p className="eyebrow">For your home</p><h1>My repair request</h1>
       <p>
-        NotDIY is free for customers. Pay your handyman directly after the
-        repair.
+        Use your email and tracking number to view estimates, manage a booking, or contact your selected handyman.
       </p>
-      <form
+      <details className="request-lookup" open={!view}><summary>{view ? "Look up a different request" : "Find your request"}</summary><form
         className="nd-card"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -86,10 +85,12 @@ export default function Track() {
         }}
       >
         <label>
-          Email
+          Email used for the request
           <input
             required
             type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -98,12 +99,16 @@ export default function Track() {
           Tracking number
           <input
             required
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="From your confirmation email"
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
           />
         </label>
-        <button disabled={busy}>{busy ? "Checking…" : "View request"}</button>
-      </form>
+        <p className="field-hint">You don’t need a customer account. Your tracking number is in the email sent after you posted the repair.</p><button disabled={busy}>{busy ? "Finding your request…" : "View my request"}</button>
+      </form></details>
       {message && (
         <p role="status" className="nd-notice">
           {message}
@@ -149,14 +154,15 @@ export default function Track() {
               </p>
             </section>
           )}
-          <h2>Compare up to three offers</h2>
-          {view.offers.length === 0 && <p>No offers yet. Please check back.</p>}
+          <h2>Compare your estimates</h2><p className="field-hint">Choose based on the work included, estimated price range, and appointment. Agree on the final price after the on-site inspection and before work starts.</p>
+          {view.offers.length === 0 && <div className="empty-state"><h3>No estimates yet</h3><p>Your repair is posted. Check back here to compare offers from local handymen.</p></div>}
+          <div className="offer-grid">
           {view.offers.map((o) => (
             <article key={o.id} className="nd-card">
               <h3>
-                {o.handyman_name} · {offerRange(o)}
+                {o.handyman_name || "Local handyman"}
               </h3>
-              <p>{o.scope}</p>
+              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><p>{o.scope}</p>
               <p>Materials: {o.materials}</p>
               <p>Exclusions: {o.exclusions || "None specified"}</p>
               <p>Appointment: {when(o.appointment_at)}</p>
@@ -172,21 +178,16 @@ export default function Track() {
                   setAgreed(false);
                 }}
               >
-                Select this handyman
+                Choose this handyman
               </button>
             </article>
-          ))}
+          ))}</div>
         </>
       )}
       {view?.legacy&&view.legacy.offers.length>0&&<details className="nd-card"><summary>Previous test offers</summary><p>These offers predate the new booking fee. No new fee has been charged.</p>{view.legacy.offers.map(o=><p key={o.id}>{offerRange(o)} · {o.status} · {o.message}</p>)}{view.legacy.contact&&<p>Previously selected handyman: {view.legacy.contact.full_name} · {view.legacy.contact.email} · {view.legacy.contact.phone}</p>}</details>}
       {chosen && (
-        <section
-          className="nd-card"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm your selection"
-        >
-          <h2>Confirm your selection</h2>
+        <Dialog title="Confirm your choice" onClose={() => setChosen(null)}>
+          {message && <p className="nd-notice" role="alert">{message}</p>}
           <p>
             Estimated {offerRange(chosen)}. After an on-site inspection, agree on an exact price close to this range before work starts. Any increase requires an explanation and your approval. Pay the handyman directly after the repair.
           </p>
@@ -215,7 +216,7 @@ export default function Track() {
               Go back
             </button>
           </div>
-        </section>
+        </Dialog>
       )}
     </div>
   );

@@ -9,13 +9,11 @@ import {
   useMemo,
   useState,
   useEffect,
-  type CSSProperties,
   type FormEvent,
   type ChangeEvent,
 } from "react";
 
 export default function RequestPage() {
-  const ORANGE = "#ff8c2b";
 
   // FILE LIMITS (per file)
   const MAX_MB = 50;
@@ -27,6 +25,11 @@ export default function RequestPage() {
   // MEDIA STATE (photo+video together)
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [mediaError, setMediaError] = useState<string>("");
+
+  const [formError, setFormError] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (trackingNumber) { window.scrollTo({top:0}); document.getElementById("request-posted")?.focus(); } }, [trackingNumber]);
 
   // UI STATE
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,6 +45,7 @@ export default function RequestPage() {
       return;
     }
 
+    if (files.length > 10) { setMediaError("Choose up to 10 photos or videos."); e.target.value = ""; setMediaFiles([]); return; }
     for (const f of files) {
       const okType = f.type.startsWith("image/") || f.type.startsWith("video/");
       if (!okType) {
@@ -52,7 +56,7 @@ export default function RequestPage() {
       }
       if (f.size > MAX_BYTES) {
         setMediaError(
-          `Fayl çox böyükdür: ${f.name}. Maksimum ${MAX_MB}MB (hər fayl üçün).`,
+          `${f.name} is too large. Choose files under ${MAX_MB} MB each.`,
         );
         e.target.value = "";
         setMediaFiles([]);
@@ -107,6 +111,7 @@ export default function RequestPage() {
     }
     if (mediaError) return;
 
+    setFormError("");
     setIsSubmitting(true);
     setUploadNote("Uploading media...");
 
@@ -135,7 +140,7 @@ export default function RequestPage() {
 
         if (upErr) {
           console.error("Upload error:", upErr);
-          alert(`Upload error: ${file.name}`);
+          setFormError(`We couldn’t upload ${file.name}. Please try choosing the file again.`);
           setIsSubmitting(false);
           setUploadNote("");
           return;
@@ -144,7 +149,7 @@ export default function RequestPage() {
         const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(path);
 
         if (!pub?.publicUrl) {
-          alert("Could not generate public URL for uploaded file.");
+          setFormError("We couldn’t save your photo or video. Please try again.");
           setIsSubmitting(false);
           setUploadNote("");
           return;
@@ -165,7 +170,7 @@ export default function RequestPage() {
 
       if (!geoResp.ok) {
         console.error("Geocode failed:", geoJson);
-        alert(geoJson?.error || "Could not locate this ZIP code.");
+        setFormError("We couldn’t find that ZIP code. Please check the five digits and try again.");
         setIsSubmitting(false);
         setUploadNote("");
         return;
@@ -176,7 +181,7 @@ export default function RequestPage() {
       const submitted=await marketplace('create_request',{request:{
         first_name:String(data.get('firstName')||''),last_name:String(data.get('lastName')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),address:String(data.get('address')||''),zip,title:String(data.get('title')||''),description:String(data.get('description')||''),media_urls:uploadedUrls,lat,lng
       }});
-      alert('Request submitted successfully!\n\nTracking number: '+submitted.tracking_number+'\n\nSave this number securely. Use it with your email to view offers at /track.'+(submitted.email_configured?' A confirmation email has been queued.':''));
+      setTrackingNumber(submitted.tracking_number);
       form.reset();
       setMediaFiles([]);
       setMediaError("");
@@ -184,246 +189,35 @@ export default function RequestPage() {
       setIsSubmitting(false);
     } catch (err) {
       console.error(err);
-      alert("Unexpected error. Check console.");
+      setFormError(err instanceof Error ? err.message : "We couldn’t post your repair. Please try again.");
       setIsSubmitting(false);
       setUploadNote("");
     }
   }
 
-  const inputStyle: CSSProperties = {
-    width: "100%",
-    padding: "12px",
-    marginBottom: "12px",
-    border: "1px solid #cfcfcf",
-    borderRadius: "6px",
-    fontSize: "14px",
-  };
-
-  const labelStyle: CSSProperties = {
-    display: "block",
-    fontSize: "13px",
-    margin: "6px 0 6px",
-    color: "#333",
-    fontWeight: 600,
-  };
-
-  return (
-    <main
-      style={{
-        minHeight: "100vh",
-        padding: "1px 24px",
-        fontFamily: "Arial, sans-serif",
-        backgroundColor: "#fff",
-      }}
-    >
-      <div style={{ maxWidth: "720px" }}>
-        <h1 style={{ fontSize: "32px", marginBottom: "10px" }}>
-          Post a Repair Issue
-        </h1>
-        <p style={{ marginBottom: "24px", color: "#555" }}>
-          Fill out the details below. Uploading at least one photo/video is
-          required. NotDIY is free for customers. Your name, address and contact
-          details are shared only with your selected handyman after their
-          booking fee is paid. Keep contact details and private documents out of
-          photos and descriptions.
-        </p>
-
-        <form onSubmit={handleSubmit} style={{ maxWidth: "560px" }}>
-          {/* CUSTOMER INFO */}
-          <h2 style={{ fontSize: "18px", margin: "18px 0 10px" }}>
-            Customer details
-          </h2>
-
-          <label style={labelStyle}>First name *</label>
-          <input
-            name="firstName"
-            required
-            placeholder="First name"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          <label style={labelStyle}>Last name *</label>
-          <input
-            name="lastName"
-            required
-            placeholder="Last name"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          <label style={labelStyle}>Email *</label>
-          <input
-            name="email"
-            type="email"
-            required
-            placeholder="email@example.com"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          <label style={labelStyle}>Phone number *</label>
-          <input
-            name="phone"
-            type="tel"
-            required
-            placeholder="(xxx) xxx-xxxx"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          <label style={labelStyle}>
-            Home address * (private until booking confirmation)
-          </label>
-          <input
-            name="address"
-            required
-            placeholder="Street, City, State"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          <label style={labelStyle}>ZIP code *</label>
-          <input
-            name="zip"
-            required
-            placeholder="ZIP code"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          {/* ISSUE INFO */}
-          <h2 style={{ fontSize: "18px", margin: "22px 0 10px" }}>
-            Issue details
-          </h2>
-
-          <label style={labelStyle}>Short title *</label>
-          <input
-            name="title"
-            required
-            placeholder="Short title (e.g. Fix sink)"
-            style={inputStyle}
-            disabled={isSubmitting}
-          />
-
-          <label style={labelStyle}>Describe the issue *</label>
-          <textarea
-            name="description"
-            required
-            placeholder="Describe the issue"
-            rows={4}
-            style={{ ...inputStyle, resize: "vertical" }}
-            disabled={isSubmitting}
-          />
-
-          {/* MEDIA */}
-          <h2 style={{ fontSize: "18px", margin: "22px 0 10px" }}>
-            Upload Photos and/or Videos *
-          </h2>
-
-          <label style={labelStyle}>
-            Media (photos or videos, max {MAX_MB}MB per file) *
-          </label>
-
-          <input
-            name="media"
-            type="file"
-            accept="image/*,video/*"
-            multiple
-            required
-            style={{ marginBottom: "8px" }}
-            onChange={handleMediaChange}
-            disabled={isSubmitting}
-          />
-
-          {mediaError ? (
-            <p style={{ color: "crimson", fontSize: 13, marginTop: 8 }}>
-              {mediaError}
-            </p>
-          ) : null}
-
-          {uploadNote ? (
-            <p style={{ color: "#555", fontSize: 13, marginTop: 8 }}>
-              {uploadNote}
-            </p>
-          ) : null}
-
-          {previews.length ? (
-            <div style={{ marginTop: 12 }}>
-              <p style={{ fontSize: 13, color: "#555", marginBottom: 10 }}>
-                Selected files: {previews.length}
-              </p>
-
-              <div style={{ display: "grid", gap: 12 }}>
-                {previews.map((p) => (
-                  <div
-                    key={p.url}
-                    style={{
-                      border: "1px solid #eee",
-                      borderRadius: 8,
-                      padding: 10,
-                      textAlign: "left",
-                    }}
-                  >
-                    <div
-                      style={{ fontSize: 12, color: "#555", marginBottom: 8 }}
-                    >
-                      {p.name}
-                    </div>
-
-                    {p.type.startsWith("image/") ? (
-                      <img
-                        src={p.url}
-                        alt={p.name}
-                        style={{
-                          width: "100%",
-                          maxHeight: 260,
-                          objectFit: "contain",
-                          borderRadius: 6,
-                        }}
-                      />
-                    ) : (
-                      <video
-                        src={p.url}
-                        controls
-                        style={{
-                          width: "100%",
-                          maxHeight: 260,
-                          borderRadius: 6,
-                        }}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <p style={{ fontSize: 13, color: "#777", marginTop: 8 }}>
-              You must upload at least one photo or video.
-            </p>
-          )}
-
-          {/* SUBMIT */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            style={{
-              marginTop: "16px",
-              padding: "14px 24px",
-              backgroundColor: ORANGE,
-              opacity: isSubmitting ? 0.7 : 1,
-              color: "#fff",
-              border: "none",
-              cursor: isSubmitting ? "not-allowed" : "pointer",
-              borderRadius: "6px",
-              fontSize: "14px",
-              fontWeight: 700,
-            }}
-          >
-            {isSubmitting ? "Submitting..." : "Submit Issue"}
-          </button>
-        </form>
-      </div>
-    </main>
-  );
+  if (trackingNumber) return <div className="nd" style={{maxWidth:680}}><div className="nd-card"><span className="status-pill">Request posted</span><h1 id="request-posted" tabIndex={-1}>You’re all set.</h1><p>Local handymen can now review your repair and send estimates. Keep your tracking number safe—you’ll need it with your email to view offers.</p><label>Your tracking number<input readOnly value={trackingNumber} onFocus={e=>e.target.select()} /></label><div className="nd-actions"><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(trackingNumber);setCopied(true);}catch{setCopied(false);}}}>{copied ? "Copied" : "Copy tracking number"}</button><a className="button" href="/track">View my request →</a></div><p className="field-hint">If copying doesn’t work, select the number above and save it yourself.</p></div></div>;
+  return <div className="nd">
+    <p className="eyebrow">For your home</p><h1>What needs fixing?</h1><p>Show us the problem. Local handymen will send estimated price ranges—you don’t need to set a budget or name a price.</p>
+    <div className="request-layout"><form className="nd-card" onSubmit={handleSubmit}>
+      <section className="form-section"><p className="eyebrow">01 · Your repair</p><h2>Tell us about the problem</h2><p>A few useful details help handymen give a better estimate.</p>
+        <label htmlFor="repair-title">Give it a short title<input id="repair-title" name="title" required maxLength={160} placeholder="For example: a cabinet door won’t close" disabled={isSubmitting}/></label>
+        <label htmlFor="repair-description">What’s happening?<textarea id="repair-description" name="description" required maxLength={4000} rows={4} placeholder="Where is the problem? What needs adjusting or replacing? Include approximate sizes if they help." disabled={isSubmitting}/><span className="field-hint">Please leave out phone numbers, email addresses, and other private details.</span></label>
+        <label htmlFor="repair-media">Add photos or a short video<input id="repair-media" name="media" type="file" accept="image/*,video/*" multiple required onChange={handleMediaChange} disabled={isSubmitting} aria-describedby="media-hint"/><span id="media-hint" className="field-hint">At least 1 file is required. Up to 10 files, {MAX_MB} MB each. Show a close-up and a wider view. Keep faces, private documents, and contact details out of the picture.</span></label>
+        {mediaError && <p role="alert" className="nd-notice">{mediaError}</p>}
+        {previews.length>0 && <div className="request-media-grid">{previews.map(p=><div key={p.url} className="request-preview"><p>{p.name}</p>{p.type.startsWith("image/")?<img src={p.url} alt={p.name}/>:<video src={p.url} controls/>}</div>)}</div>}
+      </section>
+      <section className="form-section"><p className="eyebrow">02 · The location</p><h2>Where is the repair?</h2><p>Handymen see only your ZIP code until a booking is confirmed.</p>
+        <label htmlFor="repair-zip">ZIP code<input id="repair-zip" name="zip" required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} autoComplete="postal-code" placeholder="19128" disabled={isSubmitting}/></label>
+        <label htmlFor="repair-address">Full address<input id="repair-address" name="address" required maxLength={500} autoComplete="street-address" placeholder="Street address, city, state" disabled={isSubmitting}/><span className="field-hint">Private until your selected handyman’s booking fee is paid.</span></label>
+      </section>
+      <section className="form-section"><p className="eyebrow">03 · Your contact details</p><h2>How can we reach you?</h2><p>We’ll email your tracking number. No customer account is needed.</p>
+        <div className="form-row"><label htmlFor="repair-first-name">First name<input id="repair-first-name" name="firstName" autoComplete="given-name" required maxLength={100} disabled={isSubmitting}/></label><label htmlFor="repair-last-name">Last name<input id="repair-last-name" name="lastName" autoComplete="family-name" required maxLength={100} disabled={isSubmitting}/></label></div>
+        <label htmlFor="repair-email">Email address<input id="repair-email" name="email" type="email" required autoComplete="email" maxLength={254} placeholder="you@example.com" disabled={isSubmitting}/></label>
+        <label htmlFor="repair-phone">Phone number<input id="repair-phone" name="phone" type="tel" required autoComplete="tel" maxLength={40} placeholder="(215) 555-0123" disabled={isSubmitting}/><span className="field-hint">Your name, phone, email, and address are shared only with the selected handyman after booking confirmation.</span></label>
+      </section>
+      <div className="nd-notice"><strong>Free to post. No payment to NotDIY.</strong><p>Compare up to three estimates. Agree on the final price with the handyman after the on-site inspection and before work starts. Pay the handyman directly after the repair.</p></div>
+      {formError&&<p role="alert" className="nd-notice">{formError}</p>}{uploadNote&&<p role="status">{uploadNote}</p>}
+      <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Posting your repair…" : "Post my repair for free"} <span aria-hidden="true">→</span></button>
+    </form><aside className="request-aside"><h2>What happens next?</h2><ol><li>Local handymen review your repair and send estimates.</li><li>You compare up to three offers and choose a handyman.</li><li>After their booking fee is paid, you can contact each other.</li><li>Agree on the final price before work begins.</li></ol><a href="/booking-policy">Read how bookings work →</a></aside></div>
+  </div>;
 }

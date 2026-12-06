@@ -44,47 +44,5 @@ export default function HandymanLoginPage() {
     }
   }
 
-  return (
-    <div style={{ maxWidth: 420, margin: "40px auto", padding: 16 }}>
-      <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>
-        Handyman Login
-      </h1>
-
-      <form onSubmit={handleLogin} style={{ display: "grid", gap: 10 }}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ padding: 10 }}
-        />
-
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={{ padding: 10 }}
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: 10,
-            cursor: loading ? "not-allowed" : "pointer",
-            border: "1px solid #000",
-            background: "#fff",
-          }}
-        >
-          {loading ? "Logging in..." : "Login"}
-        </button>
-
-        {message && <p style={{ marginTop: 8 }}>{message}</p>}
-      </form>
-      <p style={{ marginTop: 16 }}><Link href="/handyman/forgot-password">Forgot password?</Link></p>
-    </div>
-  );
+  return <div className="nd auth-page"><p className="eyebrow">For handymen</p><h1>Welcome back.</h1><p className="auth-intro">Sign in to manage your offers, bookings, and payment settings.</p><form className="nd-card" onSubmit={handleLogin}><label htmlFor="login-email">Email address<input id="login-email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required disabled={loading} placeholder="you@example.com"/></label><label htmlFor="login-password">Password<input id="login-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required disabled={loading}/></label><p style={{fontSize:13,textAlign:"right"}}><Link href="/handyman/forgot-password">Forgot your password?</Link></p><button type="submit" disabled={loading}>{loading?"Signing in…":"Sign in"}<span aria-hidden="true">→</span></button>{message&&<p role="status" className="nd-notice">{message}</p>}</form><p className="form-bottom">New to NotDIY? <Link href="/handyman/signup">Join as a handyman</Link></p><p className="form-bottom">Looking for your repair? <Link href="/track">View your request without an account</Link></p></div>;
 }
