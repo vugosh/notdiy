@@ -7,11 +7,11 @@ do $$ declare f record; begin
  loop execute format('revoke execute on function %s from public, anon, authenticated',f.signature); end loop;
 end $$;
 -- Existing request submission needs INSERT and RETURNING id, not private SELECT access.
-revoke select,update,delete on public.requests from anon,authenticated;
+revoke all on public.requests from public,anon,authenticated;
 grant select(id) on public.requests to anon,authenticated;
 
 -- New requests are created by the server with an unguessable tracking code.
 revoke insert on public.requests from anon,authenticated;
-revoke insert,update,delete on public.offers from anon,authenticated;
+revoke all on public.offers from public,anon,authenticated;
 revoke execute on function public.assign_tracking_code(uuid) from public,anon,authenticated;
 commit;

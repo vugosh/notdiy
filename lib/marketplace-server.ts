@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 import { createHmac } from "node:crypto";
 import { FEE_CENTS } from "./booking-policy";
+import { bookingsOpen } from "./launch-status";
 export function database() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -135,7 +136,7 @@ export async function reconcilePayment(intent: Stripe.PaymentIntent) {
   if (updated.payment_status === "refund_pending") await refundBooking(id);
 }
 export async function chargeBooking(id: string) {
-  if (process.env.BOOKING_FEES_ENABLED !== "true")
+  if (!bookingsOpen())
     throw new Error("Booking fee payments are not enabled yet.");
   const db = database();
   const stripe = payments();

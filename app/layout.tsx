@@ -1,6 +1,12 @@
 import "./globals.css";
 import "mapbox-gl/dist/mapbox-gl.css"; // ✅ Mapbox üçün əlavə etdik
 import Link from "next/link";
+import { bookingsOpen } from "@/lib/launch-status";
+
+export const metadata = {
+  title: "NotDIY | Small home repairs in Philadelphia",
+  description: "Describe your small home repair, compare free handyman estimates, and pay your handyman directly. Serving Philadelphia and nearby communities.",
+};
 
 export default function RootLayout({
   children,
@@ -84,7 +90,10 @@ export default function RootLayout({
         </header>
 
         {/* PAGE CONTENT */}
-        <main style={{ paddingTop: "120px" }}>{children}</main>
+        <main style={{ paddingTop: "120px" }}>
+          {!bookingsOpen() && <div className="nd nd-notice" role="status">NotDIY is preparing to launch in Philadelphia and nearby communities. Registration is open; repair requests and bookings are not open yet.</div>}
+          {children}
+        </main>
         <footer
           className="nd"
           style={{ borderTop: "1px solid #eee", paddingTop: 24 }}
@@ -93,6 +102,7 @@ export default function RootLayout({
             Booking fees, cancellation and refund policy
           </Link>
           <p>Small home repairs in Philadelphia and nearby communities.</p>
+          <p>Questions? <a href="mailto:vugosh@gmail.com">Contact NotDIY support</a></p>
         </footer>
       </body>
     </html>
