@@ -9,7 +9,7 @@ export default function Home() {
         flexDirection: "column",
         alignItems: "center",
         fontFamily: "Arial, sans-serif",
-        padding: "120px 24px 80px",
+        padding: "48px 24px 80px",
         textAlign: "center",
         gap: "80px",
       }}
@@ -106,13 +106,13 @@ export default function Home() {
 
           <div>
             💬 <strong>Get up to 3 local offers</strong>
-            <p>Local handymen send you their price offers.</p>
+            <p>Local handymen send you estimated price ranges.</p>
           </div>
 
           <div>
             ✅ <strong>Choose the best offer</strong>
             <p>
-              Select a price, scope and appointment. Contact details unlock
+              Select an estimated price range, scope and appointment. Contact details unlock
               after the selected handyman pays their booking fee.
             </p>
           </div>

@@ -19,7 +19,7 @@ export default function RootLayout({
         {/* HEADER */}
         <header
           style={{
-            position: "fixed",
+            position: "sticky",
             top: 0,
             left: 0,
             right: 0,
@@ -90,7 +90,7 @@ export default function RootLayout({
         </header>
 
         {/* PAGE CONTENT */}
-        <main style={{ paddingTop: "120px" }}>
+        <main style={{ paddingTop: "24px" }}>
           {!bookingsOpen() && <div className="nd nd-notice" role="status">NotDIY is preparing to launch in Philadelphia and nearby communities. Registration is open; repair requests and bookings are not open yet.</div>}
           {children}
         </main>
