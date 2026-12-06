@@ -7,7 +7,7 @@ export async function deliverNotifications(bookingId?:string) {
  for(const row of rows){
   result(await db.from('nd_notifications').update({attempts:row.attempts+1}).eq('id',row.id));
   try{
-   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'notdiy-notification-'+row.id},body:JSON.stringify({from:process.env.NOTIFICATION_FROM_EMAIL,to:[row.recipient],subject:row.subject,text:row.message}),signal:AbortSignal.timeout(8000)});
+   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'notdiy-notification-'+row.id},body:JSON.stringify({from:process.env.NOTIFICATION_FROM_EMAIL,...(process.env.NOTIFICATION_REPLY_TO_EMAIL?{reply_to:process.env.NOTIFICATION_REPLY_TO_EMAIL}:{}),to:[row.recipient],subject:row.subject,text:row.message}),signal:AbortSignal.timeout(8000)});
    if(response.ok){result(await db.from('nd_notifications').update({delivered_at:new Date().toISOString()}).eq('id',row.id));delivered++;}
   }catch{ /* Retain in the admin queue for retry. Never log private email content. */ }
  }

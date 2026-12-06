@@ -12,7 +12,7 @@ This release is not safe to publish before verifying the actual production Supab
 6. Register Stripe webhook /api/stripe/webhook for payment_intent.succeeded, refund.created and refund.updated. Use test keys first. Do not create real charges during acceptance testing. Enable Stripe receipt emails as desired.
 7. Add the owner's verified auth.users UUID to nd_admins through privileged SQL. Never let users self-assign admin access.
 8. Test end-to-end with Stripe test cards: normal payment, authentication required, declined card, updated card, duplicate selection, webhook retry, pending cancellation/payment race, reviewed refund and rescheduling.
-9. Verify transactional email delivery before launch. The durable nd_notifications outbox uses Resend when RESEND_API_KEY and NOTIFICATION_FROM_EMAIL are set. Verify the sender domain and actual delivery. Unsent notifications are visible to admins and retryable; do not claim delivery merely because a message is queued.
+9. Verify transactional email delivery before launch. The durable nd_notifications outbox uses Resend when RESEND_API_KEY and NOTIFICATION_FROM_EMAIL are set. Set NOTIFICATION_FROM_EMAIL to NotDIY <booking@notdiy.com> and NOTIFICATION_REPLY_TO_EMAIL to vugosh@gmail.com. Verify the sender domain and actual delivery, including the Reply-To header. Unsent notifications are visible to admins and retryable; do not claim delivery merely because a message is queued.
 10. Enable BOOKING_FEES_ENABLED=true only after these checks, then deploy and verify the live flow.
 
 ## Operational details
