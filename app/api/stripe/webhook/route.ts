@@ -1,3 +1,4 @@
+import {paymentMode,assertPaymentMode} from "@/lib/payment-mode";
 import {deliverNotifications} from "@/lib/notifications";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
   try {
+    assertPaymentMode(event.livemode);
     if (event.type === "payment_intent.succeeded")
       await reconcilePayment(event.data.object as Stripe.PaymentIntent);
     if (event.type === "refund.updated" || event.type === "refund.created") {
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
         const b = result(
           await database()
             .from("nd_bookings")
-            .select("*")
+            .select("*").eq("payment_mode",paymentMode())
             .eq("id", refund.metadata.booking_id)
             .single(),
         );

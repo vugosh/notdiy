@@ -1,3 +1,4 @@
+import {paymentMode,assertPaymentMode} from "./payment-mode";
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 import { createHmac } from "node:crypto";
@@ -11,7 +12,10 @@ export function database() {
   );
 }
 export function payments() {
-  return new Stripe(process.env.STRIPE_SECRET_KEY!);
+  const key = process.env.STRIPE_SECRET_KEY || "";
+  assertPaymentMode(key.startsWith("sk_live_"));
+  if (!key.startsWith(paymentMode() === "live" ? "sk_live_" : "sk_test_")) throw new Error("Payment configuration unavailable");
+  return new Stripe(key);
 }
 export function siteUrl() {
   const preview=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_URL;
@@ -67,6 +71,7 @@ export async function customerRequest(
       .select("*")
       .ilike("email", email.replaceAll("%", "\\%").replaceAll("_", "\\_"))
       .eq("tracking_number", tracking)
+      .eq("nd_environment", paymentMode())
       .maybeSingle(),
   );
   if (!row) throw new Error("No matching request found.");
@@ -78,6 +83,7 @@ export async function bookingAction(
   action: string,
   data: Record<string, unknown> = {},
 ) {
+  result(await database().from('nd_bookings').select('id').eq("payment_mode",paymentMode()).eq('id',id).single());
   const updated=result(await database().rpc('nd_booking_action',{p_id:id,p_actor:actor,p_action:action,p_data:data}));
   try{const {deliverNotifications}=await import('./notifications');await deliverNotifications(id);}catch{ /* Outbox remains available to retry. */ }
   return updated;
@@ -86,7 +92,7 @@ export async function refundBooking(id: string) {
   const db = database();
   const stripe = payments();
   const b = result(
-    await db.from("nd_bookings").select("*").eq("id", id).single(),
+    await db.from("nd_bookings").select("*").eq("payment_mode",paymentMode()).eq("id", id).single(),
   );
   if (b.payment_status === "refunded") return b;
   if (b.payment_status !== "refund_pending" || !b.payment_intent_id) return b;
@@ -106,6 +112,7 @@ export async function refundBooking(id: string) {
   return b;
 }
 export async function reconcilePayment(intent: Stripe.PaymentIntent) {
+  assertPaymentMode(intent.livemode);
   const id = intent.metadata.booking_id;
   if (
     intent.metadata.purpose !== "booking_fee" ||
@@ -117,14 +124,14 @@ export async function reconcilePayment(intent: Stripe.PaymentIntent) {
     return;
   const db = database();
   const b = result(
-    await db.from("nd_bookings").select("*").eq("id", id).single(),
+    await db.from("nd_bookings").select("*").eq("payment_mode",paymentMode()).eq("id", id).single(),
   );
   if (b.payment_intent_id !== intent.id)
     throw new Error("Payment does not match booking");
   const billing = result(
     await db
       .from("nd_billing")
-      .select("stripe_customer_id")
+      .select("stripe_customer_id").eq("payment_mode",paymentMode())
       .eq("handyman_id", b.handyman_id)
       .single(),
   );
@@ -141,13 +148,13 @@ export async function chargeBooking(id: string) {
   const db = database();
   const stripe = payments();
   const b = result(
-    await db.from("nd_bookings").select("*").eq("id", id).single(),
+    await db.from("nd_bookings").select("*").eq("payment_mode",paymentMode()).eq("id", id).single(),
   );
   if (b.status !== "pending_payment") return b;
   const billing = result(
     await db
       .from("nd_billing")
-      .select("*")
+      .select("*").eq("payment_mode",paymentMode())
       .eq("handyman_id", b.handyman_id)
       .single(),
   );
@@ -180,7 +187,7 @@ export async function chargeBooking(id: string) {
   }
   // Recheck cancellation immediately before requesting a charge; webhook compensates any remaining race.
   const current = result(
-    await db.from("nd_bookings").select("status").eq("id", id).single(),
+    await db.from("nd_bookings").select("status").eq("payment_mode",paymentMode()).eq("id", id).single(),
   );
   if (current.status !== "pending_payment") return current;
   if (intent.status === "requires_confirmation") {
@@ -195,13 +202,13 @@ export async function chargeBooking(id: string) {
     }
   }
   await reconcilePayment(intent);
-  return result(await db.from("nd_bookings").select("*").eq("id", id).single());
+  return result(await db.from("nd_bookings").select("*").eq("payment_mode",paymentMode()).eq("id", id).single());
 }
 
 export async function expirePendingBooking(id: string) {
   const db = database();
   const b = result(
-    await db.from("nd_bookings").select("*").eq("id", id).single(),
+    await db.from("nd_bookings").select("*").eq("payment_mode",paymentMode()).eq("id", id).single(),
   );
   if (
     b.status !== "pending_payment" ||

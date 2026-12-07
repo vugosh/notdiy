@@ -13,6 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return <html lang="en"><body>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <SiteHeader openForBookings={open} />
+    {process.env.VERCEL_ENV === "preview" && <div className="launch-banner"><div className="shell"><p><strong>Test site.</strong> Sandbox bookings and cards only. No real repairs or payments.</p></div></div>}
     {!open && <div className="launch-banner"><div className="shell"><span className="status-dot" aria-hidden="true" /><p><strong>Philadelphia, we’re getting ready.</strong> Repair requests and bookings open soon.</p></div></div>}
     <main id="main-content" tabIndex={-1}>{children}</main>
     <footer className="site-footer"><div className="shell footer-grid">

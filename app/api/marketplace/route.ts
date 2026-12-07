@@ -1,3 +1,4 @@
+import {paymentMode} from "@/lib/payment-mode";
 import {randomUUID,createHmac} from "node:crypto";
 import {deliverNotifications} from "@/lib/notifications";
 import { bookingsOpen } from "@/lib/launch-status";
@@ -61,25 +62,21 @@ export async function POST(req: Request) {
       if(!Array.isArray(data.media_urls)||data.media_urls.length<1||data.media_urls.length>10||data.media_urls.some((url:unknown)=>typeof url!=='string'||!url.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL+'/storage/v1/object/public/request-media/')))throw new Error('Invalid repair media.');
       if(!Number.isFinite(data.lat)||!Number.isFinite(data.lng)||Math.abs(data.lat)>90||Math.abs(data.lng)>180)throw new Error('Invalid ZIP location.');
       const tracking=randomUUID().replaceAll('-','');
-      const created=result(await db.from('requests').insert({first_name:data.first_name.trim(),last_name:data.last_name.trim(),email:data.email.trim().toLowerCase(),phone:data.phone.trim(),address:data.address.trim(),zip:data.zip,title:data.title.trim(),description:data.description.trim(),media_urls:data.media_urls,lat:data.lat,lng:data.lng,status:'new',tracking_number:tracking}).select('id').single());
-      result(await db.from('nd_notifications').insert({recipient:data.email.trim().toLowerCase(),subject:'Your NotDIY repair request',message:'Your tracking number is '+tracking+'. Keep it secure. View your request and offers at '+(origin || siteUrl())+'/track. NotDIY is free for customers.'}));
+      const created=result(await db.from('requests').insert({first_name:data.first_name.trim(),last_name:data.last_name.trim(),email:data.email.trim().toLowerCase(),phone:data.phone.trim(),address:data.address.trim(),zip:data.zip,title:data.title.trim(),description:data.description.trim(),media_urls:data.media_urls,lat:data.lat,lng:data.lng,status:'new',nd_environment:paymentMode(),tracking_number:tracking}).select('id').single());
+      result(await db.from('nd_notifications').insert({payment_mode:paymentMode(),recipient:data.email.trim().toLowerCase(),subject:'Your NotDIY repair request',message:'Your tracking number is '+tracking+'. Keep it secure. View your request and offers at '+(origin || siteUrl())+'/track. NotDIY is free for customers.'}));
       const delivery=await deliverNotifications();
       return NextResponse.json({id:created.id,tracking_number:tracking,email_configured:delivery.configured});
     }
     if (customerActions.has(action)) {
       const r = await customerRequest(req, body);
-      if(action==='legacy_customer_complete') {
-        if(r.job_status!=='waiting_customer_confirmation') throw new Error('Booking is not ready for completion.');
-        result(await db.from('requests').update({job_status:'completed',completed_at:new Date().toISOString()}).eq('id',r.id).eq('job_status','waiting_customer_confirmation'));
-        return NextResponse.json({ok:true});
-      }
+      if(action==='legacy_customer_complete') throw new Error('This booking is archived.');
       if (action === "select") {
         if (process.env.BOOKING_FEES_ENABLED !== "true")
           throw new Error("Booking fees are not enabled yet.");
         const pending = result(
           await db
             .from("nd_bookings")
-            .select("id")
+            .select("id").eq("payment_mode",paymentMode())
             .eq("request_id", r.id)
             .eq("status", "pending_payment"),
         );
@@ -119,7 +116,7 @@ export async function POST(req: Request) {
         const b = result(
           await db
             .from("nd_bookings")
-            .select("*")
+            .select("*").eq("payment_mode",paymentMode())
             .eq("id", body.booking_id)
             .eq("request_id", r.id)
             .single(),
@@ -135,7 +132,7 @@ export async function POST(req: Request) {
       const pending = result(
         await db
           .from("nd_bookings")
-          .select("id")
+          .select("id").eq("payment_mode",paymentMode())
           .eq("request_id", r.id)
           .eq("status", "pending_payment"),
       );
@@ -152,7 +149,7 @@ export async function POST(req: Request) {
       const bookings = result(
         await db
           .from("nd_bookings")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("request_id", r.id)
           .order("created_at", { ascending: false }),
       );
@@ -216,7 +213,7 @@ export async function POST(req: Request) {
       const billing = optionalResult(
         await db
           .from("nd_billing")
-          .select("payment_method_id,consent_version,skills,service_zips")
+          .select("payment_method_id,consent_version,skills,service_zips").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .maybeSingle(),
       );
@@ -238,21 +235,21 @@ export async function POST(req: Request) {
       let b = optionalResult(
         await db
           .from("nd_billing")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .maybeSingle(),
       );
       if (!b?.stripe_customer_id) {
         const c = await payments().customers.create(
           { email: user.email, metadata: { handyman_id: user.id } },
-          { idempotencyKey: "nd-customer-" + user.id },
+          { idempotencyKey: "nd-customer-" + paymentMode() + "-" + user.id },
         );
         result(
           await db
             .from("nd_billing")
             .upsert(
-              { handyman_id: user.id, stripe_customer_id: c.id },
-              { onConflict: "handyman_id" },
+              { handyman_id: user.id, payment_mode:paymentMode(), stripe_customer_id: c.id },
+              { onConflict: "handyman_id,payment_mode" },
             ),
         );
         b = { stripe_customer_id: c.id };
@@ -266,7 +263,7 @@ export async function POST(req: Request) {
             skills,
             service_zips: zips,
           })
-          .eq("handyman_id", user.id),
+          .eq("handyman_id", user.id).eq("payment_mode",paymentMode()),
       );
       const session = await payments().checkout.sessions.create({
         mode: "setup",
@@ -286,7 +283,7 @@ export async function POST(req: Request) {
       const b = result(
         await db
           .from("nd_billing")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .single(),
       );
@@ -305,7 +302,7 @@ export async function POST(req: Request) {
         await db
           .from("nd_billing")
           .update({ payment_method_id: String(intent.payment_method) })
-          .eq("handyman_id", user.id),
+          .eq("handyman_id", user.id).eq("payment_mode",paymentMode()),
       );
       return NextResponse.json({ ok: true });
     }
@@ -315,8 +312,9 @@ export async function POST(req: Request) {
           "Enter a valid price, scope, materials, future appointment and expiry.",
         );
       result(
-        await db.rpc("nd_create_offer", { p_user: user.id, p_data: body }),
+        await db.rpc("nd_create_offer", { p_user: user.id, p_data: {...body,payment_mode:paymentMode()} }),
       );
+      await deliverNotifications();
       return NextResponse.json({ ok: true });
     }
     if (action === "browse") {
@@ -338,6 +336,7 @@ export async function POST(req: Request) {
           .select(
             "id,title,description,zip,created_at,lat,lng,media_urls,job_status",
           )
+          .eq("nd_environment",paymentMode())
           .not("lat", "is", null)
           .gte("lat", lat - radius / 69)
           .lte("lat", lat + radius / 69)
@@ -349,7 +348,7 @@ export async function POST(req: Request) {
         ? result(
             await db
               .from("nd_bookings")
-              .select("request_id")
+              .select("request_id").eq("payment_mode",paymentMode())
               .in("request_id", ids)
               .neq("status", "cancelled"),
           )
@@ -367,7 +366,7 @@ export async function POST(req: Request) {
         ? result(
             await db
               .from("nd_offers")
-              .select("request_id,expires_at")
+              .select("request_id,expires_at").eq("payment_mode",paymentMode())
               .in("request_id", ids)
               .gt("expires_at", new Date().toISOString()),
           )
@@ -408,17 +407,12 @@ export async function POST(req: Request) {
         .filter((r) => r.distance_miles <= radius);
       return NextResponse.json({ jobs });
     }
-    if(action==='legacy_handyman_complete') {
-      const old=optionalResult(await db.from('offers').select('id').eq('request_id',body.request_id).eq('handyman_id',user.id).eq('status','accepted').maybeSingle());
-      if(!old) throw new Error('No accepted legacy job found.');
-      result(await db.from('requests').update({job_status:'waiting_customer_confirmation',completed_marked_at:new Date().toISOString()}).eq('id',body.request_id).not('job_status','in','(completed,waiting_customer_confirmation)'));
-      return NextResponse.json({ok:true});
-    }
+    if(action==='legacy_handyman_complete') throw new Error('This booking is archived.');
     if (action === "dashboard") {
       const pending = result(
         await db
           .from("nd_bookings")
-          .select("id")
+          .select("id").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .eq("status", "pending_payment"),
       );
@@ -426,7 +420,7 @@ export async function POST(req: Request) {
       const offers = result(
         await db
           .from("nd_offers")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .order("created_at", { ascending: false })
           .limit(100),
@@ -434,7 +428,7 @@ export async function POST(req: Request) {
       const bookings = result(
         await db
           .from("nd_bookings")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .order("created_at", { ascending: false })
           .limit(100),
@@ -480,8 +474,7 @@ export async function POST(req: Request) {
           };
         }),
       );
-      const oldOffers=result(await db.from('offers').select('*').eq('handyman_id',user.id).order('created_at',{ascending:false}));
-      const legacy=await Promise.all(oldOffers.map(async o=>{const r=result(await db.from('requests').select('*').eq('id',o.request_id).single());return {offer:o,request:{id:r.id,title:r.title,description:r.description,job_status:r.job_status},contact:o.status==='accepted'?{name:[r.first_name,r.last_name].filter(Boolean).join(' '),email:r.email,phone:r.phone,address:r.address}:null};}));
+      const legacy: unknown[] = []; // Old wallet-era jobs remain archived in the database.
       const tx=result(await db.from('wallet_transactions').select('amount_cents').eq('handyman_id',user.id));
       await deliverNotifications();
       return NextResponse.json({ items,legacy,legacy_wallet_cents:tx.reduce((sum,t)=>sum+Number(t.amount_cents),0) });
@@ -490,7 +483,7 @@ export async function POST(req: Request) {
       const b = result(
         await db
           .from("nd_bookings")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("id", body.booking_id)
           .eq("handyman_id", user.id)
           .single(),
@@ -499,7 +492,7 @@ export async function POST(req: Request) {
         throw new Error("This booking no longer needs payment.");
       await chargeBooking(b.id);
       const current = result(
-        await db.from("nd_bookings").select("*").eq("id", b.id).single(),
+        await db.from("nd_bookings").select("*").eq("payment_mode",paymentMode()).eq("id", b.id).single(),
       );
       if (current.payment_status === "paid")
         return NextResponse.json({ paid: true });
@@ -513,7 +506,7 @@ export async function POST(req: Request) {
       const billing = result(
         await db
           .from("nd_billing")
-          .select("payment_method_id")
+          .select("payment_method_id").eq("payment_mode",paymentMode())
           .eq("handyman_id", user.id)
           .single(),
       );
@@ -537,7 +530,7 @@ export async function POST(req: Request) {
       const b = result(
         await db
           .from("nd_bookings")
-          .select("*")
+          .select("*").eq("payment_mode",paymentMode())
           .eq("id", body.booking_id)
           .eq("handyman_id", user.id)
           .single(),
@@ -562,18 +555,18 @@ export async function POST(req: Request) {
         const bookings = result(
           await db
             .from("nd_bookings")
-            .select("*")
+            .select("*").eq("payment_mode",paymentMode())
             .order("created_at", { ascending: false })
             .limit(100),
         );
         const events = result(
           await db
             .from("nd_booking_events")
-            .select("*")
+            .select("*").in("booking_id",bookings.map(b=>b.id))
             .order("created_at", { ascending: false })
             .limit(300),
         );
-        const notifications=result(await db.from('nd_notifications').select('id,booking_id,delivered_at,attempts,created_at').is('delivered_at',null).limit(50));
+        const notifications=result(await db.from('nd_notifications').select('id,booking_id,delivered_at,attempts,created_at').eq("payment_mode",paymentMode()).is('delivered_at',null).limit(50));
         return NextResponse.json({ bookings, events,notifications,email_configured:!!process.env.RESEND_API_KEY&&!!process.env.NOTIFICATION_FROM_EMAIL });
       }
       if (
@@ -585,11 +578,12 @@ export async function POST(req: Request) {
         ].includes(body.booking_action)
       )
         throw new Error("Invalid admin action");
+      result(await db.from("nd_bookings").select("id").eq("payment_mode",paymentMode()).eq("id",body.booking_id).single());
       if (body.booking_action === "reconcile_payment") {
         const b = result(
           await db
             .from("nd_bookings")
-            .select("*")
+            .select("*").eq("payment_mode",paymentMode())
             .eq("id", body.booking_id)
             .single(),
         );

@@ -20,6 +20,7 @@ await db.exec(
 );
 await db.exec(await readFile(new URL('../supabase/migrations/202612060002_booking_cutover.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/202612060003_offer_price_ranges.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/202612070001_payment_environments.sql',import.meta.url),'utf8'));
 const users = [
   "10000000-0000-0000-0000-000000000001",
   "10000000-0000-0000-0000-000000000002",
@@ -34,9 +35,10 @@ for (const u of users) {
     [u],
   );
 }
-await db.query("insert into requests(id,job_status) values($1,'awaiting_offers')", [rid]);
+await db.query("insert into requests(id,job_status,nd_environment) values($1,'awaiting_offers','test')", [rid]);
 const payload = {
   request_id: rid,
+  payment_mode: "test",
   price_cents: 10000,
   price_max_cents: 12000,
   scope: "Adjust the door latch",
@@ -212,4 +214,30 @@ test("tracking rate limit is durable and rejects after 30 attempts", async () =>
     (await db.query("select nd_rate_limit('test') ok")).rows[0].ok,
     false,
   );
+});
+
+test("live requests require a separate live card; test and live records cannot mix", async () => {
+  const liveId = '20000000-0000-0000-0000-000000000002';
+  await db.query("insert into requests(id,job_status,nd_environment,email,title) values($1,'awaiting_offers','live','test@example.com','Live partition test')", [liveId]);
+  const livePayload = {...payload, request_id:liveId, payment_mode:'live'};
+  await assert.rejects(() => db.query('select nd_create_offer($1,$2)',[users[0],{...livePayload,payment_mode:'test'}]), /environment mismatch/);
+  await assert.rejects(() => db.query('select nd_create_offer($1,$2)',[users[0],livePayload]), /Add a payment card/);
+  await db.query("insert into nd_billing(handyman_id,payment_mode,payment_method_id,consent_version) values($1,'live','pm_live','2026-12-06')",[users[0]]);
+  const liveOffer = (await db.query('select nd_create_offer($1,$2) data',[users[0],livePayload])).rows[0].data;
+  assert.equal(liveOffer.payment_mode,'live');
+  const liveBooking = (await db.query('select nd_select_offer($1,$2) data',[liveId,liveOffer.id])).rows[0].data;
+  assert.equal(liveBooking.payment_mode,'live');
+  await assert.rejects(() => db.query("update nd_bookings set payment_mode='test' where id=$1",[liveBooking.id]), /environment mismatch/);
+  await assert.rejects(() => db.query("update nd_bookings set offer_id=$1 where id=$2",[first.id,liveBooking.id]), /environment mismatch/);
+  const notices = (await db.query("select payment_mode,subject from nd_notifications where recipient='test@example.com'")).rows;
+  assert.ok(notices.some(n=>n.subject.includes('new estimate')));
+  assert.ok(notices.length >= 2);
+  assert.ok(notices.every(n=>n.payment_mode==='live'));
+  assert.equal((await db.query('select count(*)::int n from nd_billing where handyman_id=$1',[users[0]])).rows[0].n,2);
+});
+test("wallet-era requests are archived and cannot receive new offers",async()=>{
+  const archiveId='20000000-0000-0000-0000-000000000003';
+  await db.query('insert into requests(id) values($1)',[archiveId]);
+  assert.equal((await db.query('select nd_environment from requests where id=$1',[archiveId])).rows[0].nd_environment,'legacy');
+  await assert.rejects(()=>db.query('select nd_create_offer($1,$2)',[users[0],{...payload,request_id:archiveId}]),/environment mismatch/);
 });

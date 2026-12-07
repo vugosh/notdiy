@@ -1,7 +1,8 @@
+import {paymentMode} from "@/lib/payment-mode";
 import {database,result} from './marketplace-server';
 export async function deliverNotifications(bookingId?:string) {
  if(!process.env.RESEND_API_KEY||!process.env.NOTIFICATION_FROM_EMAIL)return {configured:false,delivered:0};
- const db=database();let query=db.from('nd_notifications').select('*').is('delivered_at',null).lt('attempts',10).order('created_at').limit(4);
+ const db=database();let query=db.from('nd_notifications').select('*').eq("payment_mode",paymentMode()).is('delivered_at',null).lt('attempts',10).order('created_at').limit(4);
  if(bookingId)query=query.eq('booking_id',bookingId);
  const rows=result(await query);let delivered=0;
  for(const row of rows){
