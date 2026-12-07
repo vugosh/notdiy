@@ -1,7 +1,7 @@
 import {paymentMode} from "@/lib/payment-mode";
 import {randomUUID,createHmac} from "node:crypto";
 import {deliverNotifications} from "@/lib/notifications";
-import { bookingsOpen } from "@/lib/launch-status";
+import { bookingsOpen, marketplaceActionOpen } from "@/lib/launch-status";
 import { NextResponse } from "next/server";
 import {
   database,
@@ -49,8 +49,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
     const body = await req.json();
     const action = String(body.action || "");
-    if (["create_request", "setup_card", "offer", "select"].includes(action) && !bookingsOpen())
-      return NextResponse.json({ error: "NotDIY is preparing to launch. Repair requests and bookings are not open yet." }, { status: 503 });
+    if (!marketplaceActionOpen(action))
+      return NextResponse.json({ error: "Handyman selection and booking payments are not available yet. You can still post and view your repair request." }, { status: 503 });
     const db = database();
     if(action==='create_request') {
       const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
       if(!Number.isFinite(data.lat)||!Number.isFinite(data.lng)||Math.abs(data.lat)>90||Math.abs(data.lng)>180)throw new Error('Invalid ZIP location.');
       const tracking=randomUUID().replaceAll('-','');
       const created=result(await db.from('requests').insert({first_name:data.first_name.trim(),last_name:data.last_name.trim(),email:data.email.trim().toLowerCase(),phone:data.phone.trim(),address:data.address.trim(),zip:data.zip,title:data.title.trim(),description:data.description.trim(),media_urls:data.media_urls,lat:data.lat,lng:data.lng,status:'new',nd_environment:paymentMode(),tracking_number:tracking}).select('id').single());
-      result(await db.from('nd_notifications').insert({payment_mode:paymentMode(),recipient:data.email.trim().toLowerCase(),subject:'Your NotDIY repair request',message:'Your tracking number is '+tracking+'. Keep it secure. View your request and offers at '+(origin || siteUrl())+'/track. NotDIY is free for customers.'}));
+      result(await db.from('nd_notifications').insert({payment_mode:paymentMode(),recipient:data.email.trim().toLowerCase(),subject:'Your NotDIY repair request',message:'Your tracking number is '+tracking+'. Keep it secure. View your request and offers at '+(origin || siteUrl())+'/track. NotDIY is free for customers.'+(bookingsOpen()?'':' Your request is saved. Handyman offers and selection are not available yet.')}));
       const delivery=await deliverNotifications();
       return NextResponse.json({id:created.id,tracking_number:tracking,email_configured:delivery.configured});
     }
@@ -202,6 +202,7 @@ export async function POST(req: Request) {
           zip: r.zip,
           media_urls: r.media_urls,
         },
+        selection_open: bookingsOpen(),
         offers: offered,
         booking: publicBooking(b),
         events,

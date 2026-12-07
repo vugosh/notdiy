@@ -25,7 +25,7 @@ export default function Home() {
       <details><summary>Do customers pay NotDIY?</summary><p>No. Posting a repair, comparing estimates, and choosing a handyman are free. You pay your handyman directly after the repair.</p></details>
       <details><summary>Is the price range a fixed quote?</summary><p>No. It’s an estimate based on your description and photos. After inspecting the job, the handyman should give an exact price close to that range. Any increase needs a clear explanation and your approval before work starts.</p></details>
       <details><summary>When are my contact details shared?</summary><p>Your name, full address, phone number, and email stay hidden until the selected handyman’s booking fee is paid. Before that, handymen see your repair details and ZIP code. Keep personal details out of photos and descriptions.</p></details>
-      <details><summary>Where does NotDIY work?</summary><p>{open ? "NotDIY serves small home repairs in Philadelphia and nearby suburbs. Use your ZIP code to find local help." : "We’re preparing to launch in Philadelphia and nearby suburbs. Repair requests and bookings will open after our launch checks are complete."}</p></details>
+      <details><summary>Where does NotDIY work?</summary><p>{open ? "NotDIY serves small home repairs in Philadelphia and nearby suburbs. Use your ZIP code to find local help." : "You can post a repair now in Philadelphia and nearby suburbs. Handyman offers and selection are not available yet. Posting a request does not book a visit."}</p></details>
     </div></section>
   </div>;
 }

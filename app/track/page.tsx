@@ -15,6 +15,7 @@ import Dialog from "@/components/Dialog";
 import BookingControls from "@/components/BookingControls";
 type View = {
   request: Repair;
+  selection_open: boolean;
   legacy?:{offers:{id:string;price_cents:number;status:string;message:string}[];contact:Contact|null;job_status:string};
   offers: Offer[];
   booking: Booking | null;
@@ -154,8 +155,9 @@ export default function Track() {
               </p>
             </section>
           )}
+          {!view.selection_open && <p className="nd-notice" role="note">Your repair request is saved. Handyman offers and selection are not available yet. You can check this page later using your email and tracking number.</p>}
           <h2>Compare your estimates</h2><p className="field-hint">Choose based on the work included, estimated price range, and appointment. Agree on the final price after the on-site inspection and before work starts.</p>
-          {view.offers.length === 0 && <div className="empty-state"><h3>No estimates yet</h3><p>Your repair is posted. Check back here to compare offers from local handymen.</p></div>}
+          {view.offers.length === 0 && <div className="empty-state"><h3>No estimates yet</h3><p>{view.selection_open ? "Your repair is posted. Check back here to compare offers from local handymen." : "Your repair is saved. Estimates will appear here when offers become available."}</p></div>}
           <div className="offer-grid">
           {view.offers.map((o) => (
             <article key={o.id} className="nd-card">
@@ -170,6 +172,7 @@ export default function Track() {
               <button
                 disabled={
                   busy ||
+                  !view.selection_open ||
                   !!(view.booking && view.booking.status !== "cancelled") ||
                   new Date(o.expires_at).getTime() <= Date.now()
                 }

@@ -13,7 +13,7 @@ import {
   type ChangeEvent,
 } from "react";
 
-export default function RequestPage() {
+export default function RequestPage({ openForBookings }: { openForBookings: boolean }) {
 
   // FILE LIMITS (per file)
   const MAX_MB = 50;
@@ -195,9 +195,10 @@ export default function RequestPage() {
     }
   }
 
-  if (trackingNumber) return <div className="nd" style={{maxWidth:680}}><div className="nd-card"><span className="status-pill">Request posted</span><h1 id="request-posted" tabIndex={-1}>You’re all set.</h1><p>Local handymen can now review your repair and send estimates. Keep your tracking number safe—you’ll need it with your email to view offers.</p><label>Your tracking number<input readOnly value={trackingNumber} onFocus={e=>e.target.select()} /></label><div className="nd-actions"><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(trackingNumber);setCopied(true);}catch{setCopied(false);}}}>{copied ? "Copied" : "Copy tracking number"}</button><a className="button" href="/track">View my request →</a></div><p className="field-hint">If copying doesn’t work, select the number above and save it yourself.</p></div></div>;
+  if (trackingNumber) return <div className="nd" style={{maxWidth:680}}><div className="nd-card"><span className="status-pill">Request posted</span><h1 id="request-posted" tabIndex={-1}>You’re all set.</h1><p>{openForBookings ? "Local handymen can now review your repair and send estimates." : "Your repair request is saved. Handyman offers and selection are not available yet. You can view your request at any time."} Keep your tracking number safe—you’ll need it with your email to view your request.</p><label>Your tracking number<input readOnly value={trackingNumber} onFocus={e=>e.target.select()} /></label><div className="nd-actions"><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(trackingNumber);setCopied(true);}catch{setCopied(false);}}}>{copied ? "Copied" : "Copy tracking number"}</button><a className="button" href="/track">View my request →</a></div><p className="field-hint">If copying doesn’t work, select the number above and save it yourself.</p></div></div>;
   return <div className="nd">
     <p className="eyebrow">For your home</p><h1>What needs fixing?</h1><p>Show us the problem. Local handymen will send estimated price ranges—you don’t need to set a budget or name a price.</p>
+    {!openForBookings && <div className="nd-notice" role="note"><strong>You can post your repair now.</strong><p>Handyman offers and selection are not available yet. Save your tracking number to check your request later. Posting is free and does not book a visit.</p></div>}
     <div className="request-layout"><form className="nd-card" onSubmit={handleSubmit}>
       <section className="form-section"><p className="eyebrow">01 · Your repair</p><h2>Tell us about the problem</h2><p>A few useful details help handymen give a better estimate.</p>
         <label htmlFor="repair-title">Give it a short title<input id="repair-title" name="title" required maxLength={160} placeholder="For example: a cabinet door won’t close" disabled={isSubmitting}/></label>
@@ -218,6 +219,6 @@ export default function RequestPage() {
       <div className="nd-notice"><strong>Free to post. No payment to NotDIY.</strong><p>Compare up to three estimates. Agree on the final price with the handyman after the on-site inspection and before work starts. Pay the handyman directly after the repair.</p></div>
       {formError&&<p role="alert" className="nd-notice">{formError}</p>}{uploadNote&&<p role="status">{uploadNote}</p>}
       <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Posting your repair…" : "Post my repair for free"} <span aria-hidden="true">→</span></button>
-    </form><aside className="request-aside"><h2>What happens next?</h2><ol><li>Local handymen review your repair and send estimates.</li><li>You compare up to three offers and choose a handyman.</li><li>After their booking fee is paid, you can contact each other.</li><li>Agree on the final price before work begins.</li></ol><a href="/booking-policy">Read how bookings work →</a></aside></div>
+    </form><aside className="request-aside"><h2>What happens next?</h2><ol><li>{openForBookings ? "Local handymen review your repair and send estimates." : "Your repair is saved. Offers and selection will be available later."}</li><li>You compare up to three offers and choose a handyman.</li><li>After their booking fee is paid, you can contact each other.</li><li>Agree on the final price before work begins.</li></ol><a href="/booking-policy">Read how bookings work →</a></aside></div>
   </div>;
 }
