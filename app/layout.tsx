@@ -4,8 +4,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 
 export const metadata = {
-  title: "NotDIY | Small home repairs in Philadelphia",
-  description: "Get lingering small repairs off your mind. Describe your issue, compare local handyman estimates, and get it fixed. Free for customers in Philadelphia and nearby suburbs.",
+  title: "NotDIY | Small repairs. Off your mind.",
+  description: "Get lingering small repairs off your mind. Describe your issue, compare local handyman estimates, and get it fixed. Free for customers.",
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en"><body>

@@ -4,7 +4,7 @@ import HandymanSignupForm from "@/components/HandymanSignupForm";
 
 export const metadata = {
   title: "For handymen | Join or sign in to NotDIY",
-  description: "Find small repair jobs around Philadelphia. Learn how NotDIY works, create a free handyman account, or sign in.",
+  description: "Find small repair jobs near you. Learn how NotDIY works, create a free handyman account, or sign in.",
 };
 
 export default async function HandymanPage({ searchParams }: {
@@ -12,7 +12,7 @@ export default async function HandymanPage({ searchParams }: {
 }) {
   const signup = (await searchParams).view === "signup";
   return <div className="home handyman-hub shell">
-    <header className="hub-heading"><p className="eyebrow">For handymen · Philadelphia & nearby suburbs</p><h1>Small jobs.<br />Local opportunities.</h1><p>Everything you need to join NotDIY or manage your work, in one place.</p><a className="text-link" href="#account">{signup ? "Create your free account" : "Sign in or create an account"} <span aria-hidden="true">↓</span></a></header>
+    <header className="hub-heading"><p className="eyebrow">For handymen</p><h1>Small jobs.<br />Local opportunities.</h1><p>Everything you need to join NotDIY or manage your work, in one place.</p><a className="text-link" href="#account">{signup ? "Create your free account" : "Sign in or create an account"} <span aria-hidden="true">↓</span></a></header>
     <div className="hub-grid">
       <div className="hub-information">
         <section aria-labelledby="joining-heading"><h2 id="joining-heading">How to get started</h2><ol className="hub-steps">
