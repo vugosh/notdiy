@@ -235,6 +235,16 @@ article.nd > h2 { margin-top:32px; }
 .guide-steps h2 { font-size:21px; }
 .guide-steps p { color:var(--muted); font-size:14px; }
 
-.services-section { border-top:1px solid var(--line); }
-.services-section .repair-examples { margin-top:30px; grid-template-columns:repeat(4,minmax(0,1fr)); }
-@media(max-width:760px) { .services-section .repair-examples { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Eight compact repair labels on the house illustration. */
+.home-illustration { min-height:490px; }
+.home-illustration .repair-chip { padding:9px 12px; font-size:12px; gap:7px; }
+.repair-label-1 { top:16px; left:-14px; transform:rotate(-4deg); }
+.repair-label-2 { top:70px; right:-12px; transform:rotate(3deg); }
+.repair-label-3 { top:124px; left:-14px; transform:rotate(-2deg); }
+.repair-label-4 { top:178px; right:-12px; transform:rotate(2deg); }
+.repair-label-5 { top:232px; left:-14px; transform:rotate(-3deg); }
+.repair-label-6 { top:286px; right:-12px; transform:rotate(3deg); }
+.repair-label-7 { top:340px; left:-14px; transform:rotate(-2deg); }
+.repair-label-8 { top:394px; right:-12px; transform:rotate(2deg); }
+@media(max-width:1000px) { .home-illustration .repair-chip { padding:8px 10px; font-size:11px; } }
+@media(max-width:760px) { .home-illustration { min-height:460px; } .home-illustration .repair-chip { font-size:11px; gap:6px; } .home-illustration .repair-chip:nth-of-type(odd) { left:-8px; } .home-illustration .repair-chip:nth-of-type(even) { right:-8px; } .illustration-caption { bottom:12px; } }
