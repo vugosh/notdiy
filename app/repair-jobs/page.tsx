@@ -103,10 +103,7 @@ export default function Jobs() {
     <div className="nd">
       <p className="eyebrow">For handymen</p><h1>Find a small job nearby</h1>
       <p>Search by ZIP code and travel distance. Send estimates for free; pay $10 only when a customer selects you.</p>
-      <div className="workspace-nav">
-        <Link href="/handyman/dashboard">Dashboard</Link>
-        <Link href="/handyman/billing">Payment settings</Link>
-      </div>
+
       {!ready && (
         <p className="nd-notice">
           Add a payment card and accept the booking fee before offering.{" "}

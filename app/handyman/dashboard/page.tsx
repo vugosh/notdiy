@@ -70,12 +70,7 @@ export default function Dashboard() {
     <div className="nd">
       <p className="eyebrow">Your workspace</p><h1>My offers & bookings</h1>
       <p>See the estimates you’ve sent, check appointments, and manage your bookings.</p>
-      <div className="workspace-nav">
-        <Link href="/repair-jobs">Find nearby jobs</Link>
-        <Link href="/handyman/billing">Card and service settings</Link>
-        <Link href="/booking-policy">Fee and refund policy</Link>
-        <button onClick={load}>Refresh</button>
-      </div>
+      <div className="nd-actions"><button type="button" onClick={load}>Refresh bookings</button></div>
       {message && (
         <p role="status" className="nd-notice">
           {message}
