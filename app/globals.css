@@ -234,3 +234,7 @@ article.nd > h2 { margin-top:32px; }
 .guide-steps > li::before { content:counter(guide-step); display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:#edf3ef; color:#435849; font-size:13px; font-weight:700; }
 .guide-steps h2 { font-size:21px; }
 .guide-steps p { color:var(--muted); font-size:14px; }
+
+.services-section { border-top:1px solid var(--line); }
+.services-section .repair-examples { margin-top:30px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-width:760px) { .services-section .repair-examples { grid-template-columns:repeat(2,minmax(0,1fr)); } }
