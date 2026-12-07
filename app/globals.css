@@ -44,7 +44,7 @@ button:disabled { cursor:not-allowed; }
 .hero-note { display:flex; align-items:center; gap:8px; margin-top:20px; font-size:13px; color:#66746a; }
 .hero-note > span { color:#427052; font-weight:700; }
 .home-illustration { position:relative; background:#eaf0e8; border-radius:120px 120px 32px 32px; min-height:420px; display:grid; place-items:center; overflow:visible; }
-.home-illustration svg { width:94%; position:relative; }
+.home-illustration > svg { width:94%; position:relative; }
 .illustration-grid { position:absolute; inset:0; border-radius:inherit; overflow:hidden; opacity:.35; background-image:linear-gradient(#bfcabd 1px,transparent 1px),linear-gradient(90deg,#bfcabd 1px,transparent 1px); background-size:40px 40px; mask-image:linear-gradient(transparent,#000 50%,transparent); }
 .repair-chip { position:absolute; padding:11px 16px; background:white; border:1px solid #e2e8df; box-shadow:0 8px 28px #25332f0b; border-radius:10px; font-size:13px; font-weight:600; white-space:nowrap; display:flex; align-items:center; gap:9px; }
 .repair-chip > span { color:var(--brand); font-size:18px; }
@@ -178,7 +178,7 @@ article.nd > h2 { margin-top:32px; }
  .site-links { display:none; position:absolute; top:100%; left:0; width:100%; padding:12px 20px 22px; background:white; border-bottom:1px solid var(--line); box-shadow:0 12px 20px #25332f08; flex-direction:column; align-items:stretch; gap:0; } .site-links.is-open { display:flex; } .site-links > a:not(.button) { padding:12px 4px; border-bottom:1px solid #edf0e9; } .site-links .button { margin-top:15px; }
  .launch-banner { font-size:12px; } .launch-banner > div { align-items:flex-start; gap:9px; padding-block:11px; } .launch-banner .status-dot { margin-top:7px; } .launch-banner a { display:inline; margin-left:3px; white-space:normal; }
  .hero { grid-template-columns:1fr; gap:36px; padding-block:44px; } .hero h1 { font-size:46px; } .hero-description { font-size:16px; margin-top:20px; max-width:480px; } .hero-actions { margin-top:24px; } .hero-note { font-size:12px; }
- .home-illustration { min-height:320px; width:min(100% - 20px,400px); margin-inline:auto; border-radius:100px 100px 24px 24px; } .home-illustration svg { width:82%; max-height:300px; } .chip-one { top:38px; left:-8px; } .chip-two { top:140px; right:-10px; } .chip-three { bottom:38px; left:-8px; } .illustration-caption { bottom:12px; }
+ .home-illustration { min-height:320px; width:min(100% - 20px,400px); margin-inline:auto; border-radius:100px 100px 24px 24px; } .home-illustration > svg { width:82%; max-height:300px; } .chip-one { top:38px; left:-8px; } .chip-two { top:140px; right:-10px; } .chip-three { bottom:38px; left:-8px; } .illustration-caption { bottom:12px; }
  .value-strip > div { display:grid; gap:9px; padding-block:18px; } .value-strip p { font-size:12px; }
  .home-section { padding-block:48px; } .section-heading { display:block; margin-bottom:26px; } .section-heading > p { margin-top:18px; } .section-heading > p br { display:none; } .home h2 { font-size:30px; } .eyebrow { font-size:10px; margin-bottom:14px; }
  .steps-grid { grid-template-columns:1fr 1fr; gap:24px 20px; } .steps-grid h3 { font-size:16px; } .steps-grid p { font-size:13px; } .step-number { margin-bottom:14px; }
@@ -248,3 +248,16 @@ article.nd > h2 { margin-top:32px; }
 .repair-label-8 { top:394px; right:-12px; transform:rotate(2deg); }
 @media(max-width:1000px) { .home-illustration .repair-chip { padding:8px 10px; font-size:11px; } }
 @media(max-width:760px) { .home-illustration { min-height:460px; } .home-illustration .repair-chip { font-size:11px; gap:6px; } .home-illustration .repair-chip:nth-of-type(odd) { left:-8px; } .home-illustration .repair-chip:nth-of-type(even) { right:-8px; } .illustration-caption { bottom:12px; } }
+
+/* Vector icons stay consistent on iOS; leave the orange completion badge clear. */
+.home-illustration { min-height:550px; }
+.home-illustration > svg { position:absolute; top:50px; }
+.home-illustration .repair-label-icon { width:17px; height:17px; flex:0 0 17px; color:var(--brand); }
+.repair-label-6 { top:410px; }
+.repair-label-8 { top:464px; }
+@media(max-width:760px) {
+ .home-illustration { min-height:520px; }
+ .home-illustration > svg { top:110px; }
+ .repair-label-6 { top:380px; }
+ .repair-label-8 { top:440px; }
+}
