@@ -1,11 +1,38 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const handymanArea = pathname.startsWith("/handyman") || pathname.startsWith("/repair-jobs") || pathname.startsWith("/admin");
+  const [signedIn, setSignedIn] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({data}) => { if(active) setSignedIn(!!data.session); }).catch(() => {});
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event, session) => {
+      if(active) setSignedIn(!!session);
+      // Also clear private page contents when another tab signs this browser out.
+      if(event === "SIGNED_OUT" && handymanArea) window.location.replace("/handyman?view=login#account");
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [handymanArea]);
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      const {error} = await supabase.auth.signOut({scope:"local"});
+      if(error) throw error;
+      window.location.replace("/handyman?view=login#account");
+    } catch {
+      setSignOutError("Couldn’t sign out. Please try again.");
+      setSigningOut(false);
+    }
+  }
   return <header className="site-header" onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
     <div className="site-nav shell">
       <Link href="/" className="brand" aria-label="NotDIY home" onClick={() => setOpen(false)}><img src="/notdiy-logo.svg" alt="notDIY" width="142" height="40" /></Link>
@@ -14,8 +41,10 @@ export default function SiteHeader() {
         <Link href="/#how-it-works" onClick={() => setOpen(false)}>How it works</Link>
         <Link href="/track" aria-current={pathname === "/track" ? "page" : undefined} onClick={() => setOpen(false)}>My request</Link>
         <Link href="/handyman" aria-current={pathname.startsWith("/handyman") ? "page" : undefined} onClick={() => setOpen(false)}>For handymen</Link>
+        {handymanArea && signedIn && <button className="signout-button" type="button" disabled={signingOut} onClick={signOut}>{signingOut ? "Signing out…" : "Sign out"}</button>}
         <Link href="/request" className="button button-small" onClick={() => setOpen(false)}>Post a repair<span aria-hidden="true">→</span></Link>
       </nav>
     </div>
+    {signOutError && <p className="shell signout-error" role="alert">{signOutError}</p>}
   </header>;
 }
