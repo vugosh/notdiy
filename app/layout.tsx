@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 
 export const metadata = {
   title: "NotDIY | Small home repairs in Philadelphia",
-  description: "Describe your small home repair, compare up to three handyman estimates, and pay your handyman directly. Philadelphia and nearby suburbs.",
+  description: "Get lingering small repairs off your mind. Describe your issue, compare local handyman estimates, and get it fixed. Free for customers in Philadelphia and nearby suburbs.",
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en"><body>

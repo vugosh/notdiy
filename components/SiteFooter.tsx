@@ -11,8 +11,8 @@ export default function SiteFooter({year}:{year:number}) {
       <div><h2>Your workspace</h2><Link href="/repair-jobs">Find jobs</Link><Link href="/handyman/dashboard">My bookings</Link><Link href="/handyman/billing">Settings</Link></div>
       <div><h2>Handyman help</h2><Link href="/handyman/guide">How it works</Link><Link href="/booking-policy">Fees & refunds</Link></div>
     </> : <>
-      <div><h2>For your home</h2><Link href="/request">Post a repair</Link><Link href="/track">View my request</Link><Link href="/#how-it-works">How it works</Link></div>
-      <div><h2>Useful information</h2><Link href="/booking-policy">Booking & cancellation policy</Link><Link href="/handyman">For handymen</Link></div>
+      <div><h2>For your home</h2><Link href="/request">Post a repair</Link><Link href="/track">View my request</Link><Link href="/#how-it-works">How it works</Link><Link href="/booking-policy">Booking & cancellation policy</Link></div>
+      <div><h2>For handymen</h2><p>Help with small repairs nearby.</p><Link href="/handyman">How it works, join or sign in →</Link></div>
     </>}
     <div><h2>Need a hand?</h2><p>Questions about a request<br />or your account?</p><a href="mailto:vugosh@gmail.com">Email NotDIY support <span aria-hidden="true">↗</span></a></div>
   </div><div className="shell footer-bottom"><span>© {year} NotDIY</span><span>Customers pay their handyman directly.</span></div></footer>;

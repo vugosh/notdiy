@@ -49,7 +49,6 @@ export default function SiteHeader() {
         </> : <>
           <Link href="/#how-it-works" onClick={() => setOpen(false)}>How it works</Link>
           <Link href="/track" aria-current={pathname === "/track" ? "page" : undefined} onClick={() => setOpen(false)}>My request</Link>
-          <Link href="/handyman" aria-current={pathname.startsWith("/handyman") ? "page" : undefined} onClick={() => setOpen(false)}>For handymen</Link>
           <Link href="/request" className="button button-small" onClick={() => setOpen(false)}>Post a repair<span aria-hidden="true">→</span></Link>
         </>}
       </nav>
