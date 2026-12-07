@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-export default function SiteHeader({ openForBookings }: { openForBookings: boolean }) {
+export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   return <header className="site-header" onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
@@ -14,7 +14,7 @@ export default function SiteHeader({ openForBookings }: { openForBookings: boole
         <Link href="/#how-it-works" onClick={() => setOpen(false)}>How it works</Link>
         <Link href="/track" aria-current={pathname === "/track" ? "page" : undefined} onClick={() => setOpen(false)}>My request</Link>
         <Link href="/handyman" aria-current={pathname.startsWith("/handyman") ? "page" : undefined} onClick={() => setOpen(false)}>For handymen</Link>
-        <Link href={openForBookings ? "/request" : "/#how-it-works"} className="button button-small" onClick={() => setOpen(false)}>{openForBookings ? "Post a repair" : "Plan your repair"}<span aria-hidden="true">→</span></Link>
+        <Link href="/request" className="button button-small" onClick={() => setOpen(false)}>Post a repair<span aria-hidden="true">→</span></Link>
       </nav>
     </div>
   </header>;
