@@ -1,3 +1,4 @@
+import {isRequestAccessToken} from "./request-access";
 import {paymentMode,assertPaymentMode,secretKeyMode} from "./payment-mode";
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
@@ -62,8 +63,8 @@ export async function customerRequest(
     if (!result(await db.rpc("nd_rate_limit", { p_key: hashed })))
       throw new Error("Too many attempts. Please try again in 15 minutes.");
   }
-  if (!email || !tracking || tracking.length > 100)
-    throw new Error("Enter your email and tracking number.");
+  if (!email || !isRequestAccessToken(tracking))
+    throw new Error("Open the secure link in your request email.");
   const row = optionalResult(
     await db
       .from("requests")

@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import {requestAccessPath} from "@/lib/request-access";
 import { marketplace } from "@/lib/marketplace-client";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -28,6 +29,7 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
 
   const [formError, setFormError] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
+  const [accessLink,setAccessLink]=useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (trackingNumber) { window.scrollTo({top:0}); document.getElementById("request-posted")?.focus(); } }, [trackingNumber]);
 
@@ -181,7 +183,8 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
       const submitted=await marketplace('create_request',{request:{
         first_name:String(data.get('firstName')||''),last_name:String(data.get('lastName')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),address:String(data.get('address')||''),zip,title:String(data.get('title')||''),description:String(data.get('description')||''),media_urls:uploadedUrls,lat,lng
       }});
-      setTrackingNumber(submitted.tracking_number);
+      setTrackingNumber(submitted.request_code);
+      setAccessLink(requestAccessPath(String(data.get('email')||'').trim().toLowerCase(),submitted.tracking_number));
       form.reset();
       setMediaFiles([]);
       setMediaError("");
@@ -195,10 +198,10 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
     }
   }
 
-  if (trackingNumber) return <div className="nd" style={{maxWidth:680}}><div className="nd-card"><span className="status-pill">Request posted</span><h1 id="request-posted" tabIndex={-1}>You’re all set.</h1><p>{openForBookings ? "Local handymen can now review your repair and send estimates." : "Your repair request is saved. Handyman offers and selection are not available yet. You can view your request at any time."} Keep your tracking number safe—you’ll need it with your email to view your request.</p><label>Your tracking number<input readOnly value={trackingNumber} onFocus={e=>e.target.select()} /></label><div className="nd-actions"><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(trackingNumber);setCopied(true);}catch{setCopied(false);}}}>{copied ? "Copied" : "Copy tracking number"}</button><a className="button" href="/track">View my request →</a></div><p className="field-hint">If copying doesn’t work, select the number above and save it yourself.</p></div></div>;
+  if (trackingNumber) return <div className="nd" style={{maxWidth:680}}><div className="nd-card"><span className="status-pill">Request posted</span><h1 id="request-posted" tabIndex={-1}>You’re all set.</h1><p>{openForBookings ? "Local handymen can now review your repair and send estimates." : "Your repair request is saved. Handyman offers and selection are not available yet. You can view your request at any time."} Check your email for a private link to open your request. Your short code is an easy reference.</p><label>Your request code<input style={{fontSize:32,fontWeight:700,letterSpacing:"0.18em",maxWidth:220}} readOnly value={trackingNumber} onFocus={e=>e.target.select()} /></label><div className="nd-actions"><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(trackingNumber);setCopied(true);}catch{setCopied(false);}}}>{copied ? "Copied" : "Copy request code"}</button><a className="button" href={accessLink}>View my request →</a></div><p className="field-hint">Forgot your link? Use your email and request code on My request to receive another.</p></div></div>;
   return <div className="nd">
     <p className="eyebrow">For your home</p><h1>What needs fixing?</h1><p>Show us the problem. Local handymen will send estimated price ranges—you don’t need to set a budget or name a price.</p>
-    {!openForBookings && <div className="nd-notice" role="note"><strong>You can post your repair now.</strong><p>Handyman offers and selection are not available yet. Save your tracking number to check your request later. Posting is free and does not book a visit.</p></div>}
+    {!openForBookings && <div className="nd-notice" role="note"><strong>You can post your repair now.</strong><p>Handyman offers and selection are not available yet. Keep your confirmation email to check your request later. Posting is free and does not book a visit.</p></div>}
     <div className="request-layout"><form className="nd-card" onSubmit={handleSubmit}>
       <section className="form-section"><p className="eyebrow">01 · Your repair</p><h2>Tell us about the problem</h2><p>A few useful details help handymen give a better estimate.</p>
         <label htmlFor="repair-title">Give it a short title<input id="repair-title" name="title" required maxLength={160} placeholder="For example: a cabinet door won’t close" disabled={isSubmitting}/></label>
@@ -211,7 +214,7 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
         <label htmlFor="repair-zip">ZIP code<input id="repair-zip" name="zip" required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} autoComplete="postal-code" placeholder="19128" disabled={isSubmitting}/></label>
         <label htmlFor="repair-address">Full address<input id="repair-address" name="address" required maxLength={500} autoComplete="street-address" placeholder="Street address, city, state" disabled={isSubmitting}/><span className="field-hint">Private until your selected handyman’s booking fee is paid.</span></label>
       </section>
-      <section className="form-section"><p className="eyebrow">03 · Your contact details</p><h2>How can we reach you?</h2><p>We’ll email your tracking number. No customer account is needed.</p>
+      <section className="form-section"><p className="eyebrow">03 · Your contact details</p><h2>How can we reach you?</h2><p>We’ll email your request code and private link. No customer account is needed.</p>
         <div className="form-row"><label htmlFor="repair-first-name">First name<input id="repair-first-name" name="firstName" autoComplete="given-name" required maxLength={100} disabled={isSubmitting}/></label><label htmlFor="repair-last-name">Last name<input id="repair-last-name" name="lastName" autoComplete="family-name" required maxLength={100} disabled={isSubmitting}/></label></div>
         <label htmlFor="repair-email">Email address<input id="repair-email" name="email" type="email" required autoComplete="email" maxLength={254} placeholder="you@example.com" disabled={isSubmitting}/></label>
         <label htmlFor="repair-phone">Phone number<input id="repair-phone" name="phone" type="tel" required autoComplete="tel" maxLength={40} placeholder="(215) 555-0123" disabled={isSubmitting}/><span className="field-hint">Your name, phone, email, and address are shared only with the selected handyman after booking confirmation.</span></label>

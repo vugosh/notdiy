@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import {readRequestAccess,isRequestAccessToken} from "@/lib/request-access";
+import { useEffect, useRef, useState } from "react";
 import { marketplace } from "@/lib/marketplace-client";
 import {
   Booking,
@@ -14,7 +15,7 @@ import {
 import Dialog from "@/components/Dialog";
 import BookingControls from "@/components/BookingControls";
 type View = {
-  request: Repair;
+  request: Repair & {request_code?:string};
   selection_open: boolean;
   legacy?:{offers:{id:string;price_cents:number;status:string;message:string}[];contact:Contact|null;job_status:string};
   offers: Offer[];
@@ -33,11 +34,21 @@ export default function Track() {
     [busy, setBusy] = useState(false),
     [chosen, setChosen] = useState<Offer | null>(null),
     [agreed, setAgreed] = useState(false);
+  const accessLoaded=useRef(false);
   async function load(c: Record<string, string>) {
     const r = await marketplace("track", c);
     setView(r);
     return r;
   }
+  useEffect(() => {
+    if(accessLoaded.current)return;
+    accessLoaded.current=true;
+    const c=readRequestAccess(window.location.hash);
+    if(!c)return;
+    window.history.replaceState(null,"",window.location.pathname+window.location.search);
+    setEmail(c.email);setCredentials(c);setBusy(true);
+    load(c).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));
+  },[]);
   useEffect(() => {
     if (!credentials || view?.booking?.status !== "pending_payment") return;
     const timer = setInterval(() => load(credentials).catch(() => {}), 60000);
@@ -62,7 +73,7 @@ export default function Track() {
     <div className="nd">
       <p className="eyebrow">For your home</p><h1>My repair request</h1>
       <p>
-        Use your email and tracking number to view estimates, manage a booking, or contact your selected handyman.
+        Open the private link in your confirmation email. Need another link? Enter your email and short request code below.
       </p>
       <details className="request-lookup" open={!view}><summary>{view ? "Look up a different request" : "Find your request"}</summary><form
         className="nd-card"
@@ -75,8 +86,8 @@ export default function Track() {
             tracking_number: tracking.trim(),
           };
           try {
-            await load(c);
-            setCredentials(c);
+            if(isRequestAccessToken(tracking.trim())) { await load(c); setCredentials(c); }
+            else { setView(null);setCredentials(null); const r=await marketplace("send_request_link",{email:c.email,request_code:tracking.trim()});setMessage(r.message); }
           } catch (e) {
             setView(null);
             setMessage(e instanceof Error ? e.message : "Request not found");
@@ -97,18 +108,20 @@ export default function Track() {
           />
         </label>
         <label>
-          Tracking number
+          Request code
           <input
             required
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="From your confirmation email"
+            placeholder="For example: 4827"
+            inputMode="numeric"
+            maxLength={32}
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
           />
         </label>
-        <p className="field-hint">You don’t need a customer account. Your tracking number is in the email sent after you posted the repair.</p><button disabled={busy}>{busy ? "Finding your request…" : "View my request"}</button>
+        <p className="field-hint">You don’t need a customer account. Your request code is in your confirmation email. We’ll send the private link only to the email used for the request.</p><button disabled={busy}>{busy ? "Please wait…" : "Email me my request link"}</button>
       </form></details>
       {message && (
         <p role="status" className="nd-notice">
@@ -118,6 +131,7 @@ export default function Track() {
       {view && (
         <>
           <section className="nd-card">
+            {view.request.request_code && <span className="status-pill">Request #{view.request.request_code}</span>}
             <h2>{view.request.title}</h2>
             <p>{view.request.description}</p>
             <p>ZIP {view.request.zip}</p>
@@ -155,7 +169,7 @@ export default function Track() {
               </p>
             </section>
           )}
-          {!view.selection_open && <p className="nd-notice" role="note">Your repair request is saved. Handyman offers and selection are not available yet. You can check this page later using your email and tracking number.</p>}
+          {!view.selection_open && <p className="nd-notice" role="note">Your repair request is saved. Handyman offers and selection are not available yet. You can check this page later using your private email link.</p>}
           <h2>Compare your estimates</h2><p className="field-hint">Choose based on the work included, estimated price range, and appointment. Agree on the final price after the on-site inspection and before work starts.</p>
           {view.offers.length === 0 && <div className="empty-state"><h3>No estimates yet</h3><p>{view.selection_open ? "Your repair is posted. Check back here to compare offers from local handymen." : "Your repair is saved. Estimates will appear here when offers become available."}</p></div>}
           <div className="offer-grid">

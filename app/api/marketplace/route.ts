@@ -1,3 +1,4 @@
+import {requestAccessPath} from "@/lib/request-access";
 import {paymentMode} from "@/lib/payment-mode";
 import {randomUUID,createHmac} from "node:crypto";
 import {deliverNotifications} from "@/lib/notifications";
@@ -62,11 +63,29 @@ export async function POST(req: Request) {
       if(!Array.isArray(data.media_urls)||data.media_urls.length<1||data.media_urls.length>10||data.media_urls.some((url:unknown)=>typeof url!=='string'||!url.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL+'/storage/v1/object/public/request-media/')))throw new Error('Invalid repair media.');
       if(!Number.isFinite(data.lat)||!Number.isFinite(data.lng)||Math.abs(data.lat)>90||Math.abs(data.lng)>180)throw new Error('Invalid ZIP location.');
       const tracking=randomUUID().replaceAll('-','');
-      const created=result(await db.from('requests').insert({first_name:data.first_name.trim(),last_name:data.last_name.trim(),email:data.email.trim().toLowerCase(),phone:data.phone.trim(),address:data.address.trim(),zip:data.zip,title:data.title.trim(),description:data.description.trim(),media_urls:data.media_urls,lat:data.lat,lng:data.lng,status:'new',nd_environment:paymentMode(),tracking_number:tracking}).select('id').single());
-      result(await db.from('nd_notifications').insert({payment_mode:paymentMode(),recipient:data.email.trim().toLowerCase(),subject:'Your NotDIY repair request',message:'Your tracking number is '+tracking+'. Keep it secure. View your request and offers at '+(origin || siteUrl())+'/track. NotDIY is free for customers.'+(bookingsOpen()?'':' Your request is saved. Handyman offers and selection are not available yet.')}));
+      const created=result(await db.from('requests').insert({first_name:data.first_name.trim(),last_name:data.last_name.trim(),email:data.email.trim().toLowerCase(),phone:data.phone.trim(),address:data.address.trim(),zip:data.zip,title:data.title.trim(),description:data.description.trim(),media_urls:data.media_urls,lat:data.lat,lng:data.lng,status:'new',nd_environment:paymentMode(),tracking_number:tracking}).select('id,request_code').single());
+      const link=(origin || siteUrl())+requestAccessPath(data.email.trim().toLowerCase(),tracking);
+      result(await db.from('nd_notifications').insert({payment_mode:paymentMode(),recipient:data.email.trim().toLowerCase(),subject:'NotDIY request #'+created.request_code,message:'Your request code is '+created.request_code+'. Open your private request link: '+link+' Keep this link private. Posting and choosing are free for customers.'}));
       const delivery=await deliverNotifications();
-      return NextResponse.json({id:created.id,tracking_number:tracking,email_configured:delivery.configured});
+      return NextResponse.json({id:created.id,request_code:created.request_code,tracking_number:tracking,email_configured:delivery.configured});
     }
+    if(action === 'send_request_link') {
+      const email=String(body.email||'').trim().toLowerCase(),code=String(body.request_code||'').trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{4,12}$/.test(code))throw new Error('Enter your email and request code.');
+      const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
+      // Throttle email sending separately from authenticated request viewing.
+      for(const raw of ['link-ip:'+ip,'link-email:'+email]) {
+        const key=createHmac('sha256',process.env.SUPABASE_SERVICE_ROLE_KEY!).update(raw).digest('hex');
+        if(!result(await db.rpc('nd_rate_limit',{p_key:key})))throw new Error('Too many attempts. Please try again later.');
+      }
+      const row=optionalResult(await db.from('requests').select('tracking_number').eq('nd_environment',paymentMode()).eq('request_code',code).ilike('email',email.replaceAll('%','\\%').replaceAll('_','\\_')).maybeSingle());
+      if(row) {
+        result(await db.from('nd_notifications').insert({payment_mode:paymentMode(),recipient:email,subject:'Your private NotDIY request link',message:'Request #'+code+'\nOpen your request: '+(origin||siteUrl())+requestAccessPath(email,row.tracking_number)+'\nKeep this link private. The request code alone does not grant access.'}));
+        await deliverNotifications();
+      }
+      return NextResponse.json({ok:true,message:'If the email and request code match, we’ve emailed you a private link. Check your inbox and spam folder.'});
+    }
+
     if (customerActions.has(action)) {
       const r = await customerRequest(req, body);
       if(action==='legacy_customer_complete') throw new Error('This booking is archived.');
@@ -197,6 +216,7 @@ export async function POST(req: Request) {
         legacy:{offers:legacyOffers,contact:legacyContact,job_status:r.job_status},
         request: {
           id: r.id,
+          request_code:r.request_code,
           title: r.title,
           description: r.description,
           zip: r.zip,

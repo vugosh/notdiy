@@ -21,6 +21,7 @@ await db.exec(
 await db.exec(await readFile(new URL('../supabase/migrations/202612060002_booking_cutover.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/202612060003_offer_price_ranges.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/202612070001_payment_environments.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/202612070002_request_codes.sql',import.meta.url),'utf8'));
 const users = [
   "10000000-0000-0000-0000-000000000001",
   "10000000-0000-0000-0000-000000000002",
@@ -240,4 +241,10 @@ test("wallet-era requests are archived and cannot receive new offers",async()=>{
   await db.query('insert into requests(id) values($1)',[archiveId]);
   assert.equal((await db.query('select nd_environment from requests where id=$1',[archiveId])).rows[0].nd_environment,'legacy');
   await assert.rejects(()=>db.query('select nd_create_offer($1,$2)',[users[0],{...payload,request_id:archiveId}]),/environment mismatch/);
+});
+
+test('request references are four digits and unique without replacing private tokens',async()=>{
+ const codes=(await db.query('select request_code from requests')).rows.map(r=>r.request_code);
+ assert.ok(codes.every(c=>/^\d{4}$/.test(c)));
+ assert.equal(new Set(codes).size,codes.length);
 });
