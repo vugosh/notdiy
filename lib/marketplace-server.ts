@@ -1,4 +1,4 @@
-import {paymentMode,assertPaymentMode} from "./payment-mode";
+import {paymentMode,assertPaymentMode,secretKeyMode} from "./payment-mode";
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 import { createHmac } from "node:crypto";
@@ -13,8 +13,7 @@ export function database() {
 }
 export function payments() {
   const key = process.env.STRIPE_SECRET_KEY || "";
-  assertPaymentMode(key.startsWith("sk_live_"));
-  if (!key.startsWith(paymentMode() === "live" ? "sk_live_" : "sk_test_")) throw new Error("Payment configuration unavailable");
+  if (secretKeyMode(key) !== paymentMode()) throw new Error("Payment configuration unavailable");
   return new Stripe(key);
 }
 export function siteUrl() {

@@ -47,6 +47,7 @@ export default function Admin() {
       <button onClick={async()=>{const {data}=await (await import('@/lib/supabaseClient')).supabase.auth.getSession();const r=await fetch('/api/notifications',{method:'POST',headers:{Authorization:'Bearer '+data.session?.access_token}});setMessage(r.ok?'Delivery retry completed.':'Could not retry delivery.');await load();}}>Retry pending notifications</button>
       <p>Only explicitly authorized administrators can access these records.</p>
       <button onClick={load}>Refresh</button>
+      <button disabled={busy} onClick={async()=>{setBusy(true);try{const r=await marketplace("admin_payment_check");const failed=Object.entries(r.checks as Record<string,boolean>).filter(([,ok])=>!ok).map(([name])=>name);setMessage(`${r.mode === "live" ? "Live" : "Sandbox"} Stripe: ${failed.length ? "API checks failed: "+failed.join(", ") : "all five read-only API checks passed"}. Webhook secret: ${r.webhook_configured ? "configured" : "missing"}. Selection: ${r.bookings_open ? "open" : "closed"}. No money moved.`);}catch(e){setMessage(e instanceof Error?e.message:"Payment check failed.");}finally{setBusy(false);}}}>Check Stripe connection (no charge)</button>
       {message && <p role="status">{message}</p>}
       {bookings.map((b) => (
         <article className="nd-card" key={b.id}>

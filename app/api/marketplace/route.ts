@@ -539,7 +539,7 @@ export async function POST(req: Request) {
       await bookingAction(b.id, "handyman", body.booking_action, details(body));
       return NextResponse.json({ ok: true });
     }
-    if (action === "admin_list" || action === "admin_action") {
+    if (["admin_list", "admin_action", "admin_payment_check"].includes(action)) {
       const admin = optionalResult(
         await db
           .from("nd_admins")
@@ -552,6 +552,19 @@ export async function POST(req: Request) {
           { error: "Administrator access required." },
           { status: 403 },
         );
+      if (action === "admin_payment_check") {
+        const stripe = payments();
+        // Read-only checks: never create a customer, payment, or refund here.
+        const names = ["customers", "checkout", "setup_intents", "payment_intents", "refunds"];
+        const checks = await Promise.allSettled([
+          stripe.customers.list({limit:1}), stripe.checkout.sessions.list({limit:1}),
+          stripe.setupIntents.list({limit:1}), stripe.paymentIntents.list({limit:1}),
+          stripe.refunds.list({limit:1}),
+        ]);
+        return NextResponse.json({mode:paymentMode(),bookings_open:bookingsOpen(),
+          webhook_configured:process.env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") || false,
+          checks:Object.fromEntries(names.map((name,i)=>[name,checks[i].status === "fulfilled"]))});
+      }
       if (action === "admin_list") {
         const bookings = result(
           await db
