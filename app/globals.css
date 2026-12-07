@@ -195,3 +195,26 @@ article.nd > h2 { margin-top:32px; }
 .nd .dialog-heading button { flex:0 0 36px; width:36px; height:36px; min-height:36px; padding:0; font-size:24px; line-height:1; border-color:var(--line); }
 .request-lookup > summary { color:var(--muted); }
 .request-lookup .nd-card { max-width:680px; }
+/* One dedicated entry for providers; the rest of the site serves customers. */
+.handyman-hub { padding-block:52px 72px; }
+.hub-heading { max-width:720px; margin-bottom:40px; }
+.hub-heading h1 { font-size:clamp(36px,5vw,54px); font-weight:750; line-height:1.12; letter-spacing:-.05em; }
+.hub-heading > p:not(.eyebrow) { color:var(--muted); margin-block:20px 10px; }
+.hub-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,440px); gap:64px; align-items:start; }
+.hub-information h2 { font-size:25px; }
+.hub-steps { padding-left:24px; margin:24px 0 36px; }
+.hub-steps li { padding-left:8px; margin-bottom:22px; }
+.hub-steps li::marker { color:var(--brand); font-weight:700; }
+.hub-steps strong { font-size:16px; }
+.hub-steps p,.hub-workspace p { color:var(--muted); font-size:14px; margin-top:7px; }
+.hub-information .fee-card h2 { font-size:22px; margin-bottom:16px; }
+.hub-workspace { margin-top:36px; }
+.hub-workspace nav { display:grid; gap:12px; margin-top:18px; font-size:14px; }
+.hub-account { scroll-margin-top:110px; background:#edf2e9; border:1px solid var(--line); border-radius:18px; padding:8px; }
+.account-switch { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.account-switch a { padding:12px 8px; text-align:center; border-radius:10px; font-size:14px; font-weight:700; color:var(--muted); text-decoration:none; }
+.account-switch a[aria-current="page"] { background:white; color:var(--ink); box-shadow:0 1px 5px #25332f12; }
+.hub-auth.nd { padding:24px 16px; }
+.hub-auth .nd-card { padding:22px; }
+.hub-auth > h2 { font-size:26px; }
+@media(max-width:760px) { .handyman-hub { padding-block:36px 48px; } .hub-heading { margin-bottom:28px; } .hub-grid { grid-template-columns:1fr; gap:36px; } .hub-account { grid-row:1; scroll-margin-top:90px; } .hub-auth.nd { padding:20px 12px; } }

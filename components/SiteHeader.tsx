@@ -13,9 +13,8 @@ export default function SiteHeader({ openForBookings }: { openForBookings: boole
       <nav id="main-navigation" className={`site-links ${open ? "is-open" : ""}`} aria-label="Main navigation">
         <Link href="/#how-it-works" onClick={() => setOpen(false)}>How it works</Link>
         <Link href="/track" aria-current={pathname === "/track" ? "page" : undefined} onClick={() => setOpen(false)}>My request</Link>
-        <Link href="/#for-handymen" onClick={() => setOpen(false)}>For handymen</Link>
-        <Link href="/handyman/login" aria-current={pathname === "/handyman/login" ? "page" : undefined} onClick={() => setOpen(false)}>Sign in</Link>
-        <Link href={openForBookings ? "/request" : "/handyman/signup"} className="button button-small" onClick={() => setOpen(false)}>{openForBookings ? "Post a repair" : "Join as a handyman"}<span aria-hidden="true">↗</span></Link>
+        <Link href="/handyman" aria-current={pathname.startsWith("/handyman") ? "page" : undefined} onClick={() => setOpen(false)}>For handymen</Link>
+        <Link href={openForBookings ? "/request" : "/#how-it-works"} className="button button-small" onClick={() => setOpen(false)}>{openForBookings ? "Post a repair" : "Plan your repair"}<span aria-hidden="true">→</span></Link>
       </nav>
     </div>
   </header>;
