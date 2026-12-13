@@ -1,4 +1,5 @@
 import Link from "next/link";
+import OpenRepairs from "@/components/OpenRepairs";
 import { bookingsOpen } from "@/lib/launch-status";
 
 const steps = [
@@ -24,5 +25,6 @@ export default function Home() {
       <details><summary>When are my contact details shared?</summary><p>Handymen initially see only your repair details and ZIP code. Your name, full address, phone number, and email are shared with your chosen handyman once the booking is confirmed. Keep personal details out of photos and descriptions.</p></details>
       <details><summary>Where does NotDIY work?</summary><p>{open ? "Enter your ZIP code to connect with handymen who cover your area. Available estimates depend on nearby handymen." : "You can post a repair now. Handyman offers and selection are not available yet. Posting a request does not book a visit."}</p></details>
     </div></section>
+    <OpenRepairs />
   </div>;
 }
