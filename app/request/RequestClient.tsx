@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabaseClient";
 
 import {
   useMemo,
+  useRef,
   useState,
   useEffect,
   type FormEvent,
@@ -31,6 +32,19 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
   const [trackingNumber, setTrackingNumber] = useState("");
   const [accessLink,setAccessLink]=useState("");
   const [copied, setCopied] = useState(false);
+  const mediaInput = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (formError) { errorRef.current?.focus();errorRef.current?.scrollIntoView({block:"center",behavior:"auto"}); }
+  }, [formError]);
+  function removeMedia(index:number) {
+    const remaining=mediaFiles.filter((_,i)=>i!==index);
+    setMediaFiles(remaining);setMediaError("");setUploadNote("");
+    if(mediaInput.current) {
+      if(!remaining.length)mediaInput.current.value="";
+      else {const transfer=new DataTransfer();remaining.forEach(file=>transfer.items.add(file));mediaInput.current.files=transfer.files;}
+    }
+  }
   useEffect(() => { if (trackingNumber) { window.scrollTo({top:0}); document.getElementById("request-posted")?.focus(); } }, [trackingNumber]);
 
   // UI STATE
@@ -202,13 +216,13 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
   return <div className="nd">
     <p className="eyebrow">For your home</p><h1>What needs fixing?</h1><p>Show us the problem. Local handymen will send estimated price ranges—you don’t need to set a budget or name a price.</p>
     {!openForBookings && <div className="nd-notice" role="note"><strong>You can post your repair now.</strong><p>Handyman offers and selection are not available yet. Keep your confirmation email to check your request later. Posting is free and does not book a visit.</p></div>}
-    <div className="request-layout"><form className="nd-card" onSubmit={handleSubmit}>
+    <div className="request-layout"><form className="nd-card" aria-busy={isSubmitting} onSubmit={handleSubmit}>
       <section className="form-section"><p className="eyebrow">01 · Your repair</p><h2>Tell us about the problem</h2><p>A few useful details help handymen give a better estimate.</p>
         <label htmlFor="repair-title">Give it a short title<input id="repair-title" name="title" required maxLength={160} placeholder="For example: a cabinet door won’t close" disabled={isSubmitting}/></label>
         <label htmlFor="repair-description">What’s happening?<textarea id="repair-description" name="description" required maxLength={4000} rows={4} placeholder="Where is the problem? What needs adjusting or replacing? Include approximate sizes if they help." disabled={isSubmitting}/><span className="field-hint">Please leave out phone numbers, email addresses, and other private details.</span></label>
-        <label htmlFor="repair-media">Add photos or a short video<input id="repair-media" name="media" type="file" accept="image/*,video/*" multiple required onChange={handleMediaChange} disabled={isSubmitting} aria-describedby="media-hint"/><span id="media-hint" className="field-hint">At least 1 file is required. Up to 10 files, {MAX_MB} MB each. Show a close-up and a wider view. Keep faces, private documents, and contact details out of the picture.</span></label>
-        {mediaError && <p role="alert" className="nd-notice">{mediaError}</p>}
-        {previews.length>0 && <div className="request-media-grid">{previews.map(p=><div key={p.url} className="request-preview"><p>{p.name}</p>{p.type.startsWith("image/")?<img src={p.url} alt={p.name}/>:<video src={p.url} controls/>}</div>)}</div>}
+        <label htmlFor="repair-media">Add photos or a short video<input ref={mediaInput} id="repair-media" name="media" type="file" accept="image/*,video/*" multiple required onChange={handleMediaChange} disabled={isSubmitting} aria-describedby={mediaError ? "media-hint media-error" : "media-hint"} aria-invalid={!!mediaError}/><span id="media-hint" className="field-hint">At least 1 file is required. Up to 10 files, {MAX_MB} MB each. Show a close-up and a wider view. Keep faces, private documents, and contact details out of the picture.</span></label>
+        {mediaError && <p id="media-error" role="alert" className="nd-notice">{mediaError}</p>}
+        {previews.length>0 && <div className="request-media-grid">{previews.map((p,index)=><div key={p.url} className="request-preview"><p>{p.name}</p>{p.type.startsWith("image/")?<img src={p.url} alt={p.name}/>:<video src={p.url} controls/>}<button className="remove-media" type="button" disabled={isSubmitting} aria-label={"Remove "+p.name} onClick={()=>removeMedia(index)}>Remove</button></div>)}</div>}
       </section>
       <section className="form-section"><p className="eyebrow">02 · The location</p><h2>Where is the repair?</h2><p>Handymen see only your ZIP code until a booking is confirmed.</p>
         <label htmlFor="repair-zip">ZIP code<input id="repair-zip" name="zip" required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} autoComplete="postal-code" placeholder="19128" disabled={isSubmitting}/></label>
@@ -220,7 +234,7 @@ export default function RequestPage({ openForBookings }: { openForBookings: bool
         <label htmlFor="repair-phone">Phone number<input id="repair-phone" name="phone" type="tel" required autoComplete="tel" maxLength={40} placeholder="(215) 555-0123" disabled={isSubmitting}/><span className="field-hint">Your name, phone, email, and address are shared only with the selected handyman after booking confirmation.</span></label>
       </section>
       <div className="nd-notice"><strong>Free to post. No payment to NotDIY.</strong><p>Compare up to three estimates. Agree on the final price with the handyman after the on-site inspection and before work starts. Pay the handyman directly after the repair.</p></div>
-      {formError&&<p role="alert" className="nd-notice">{formError}</p>}{uploadNote&&<p role="status">{uploadNote}</p>}
+      {formError&&<p ref={errorRef} tabIndex={-1} role="alert" className="nd-notice">{formError}</p>}{uploadNote&&<p role="status">{uploadNote}</p>}
       <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Posting your repair…" : "Post my repair for free"} <span aria-hidden="true">→</span></button>
     </form><aside className="request-aside"><h2>What happens next?</h2><ol><li>{openForBookings ? "Local handymen review your repair and send estimates." : "Your repair is saved. Offers and selection will be available later."}</li><li>You compare up to three offers and choose a handyman.</li><li>After their booking fee is paid, you can contact each other.</li><li>Agree on the final price before work begins.</li></ol><a href="/booking-policy">Read how bookings work →</a></aside></div>
   </div>;

@@ -23,7 +23,7 @@ export default function OpenRepairs() {
     <div className="section-heading"><div><p className="eyebrow">Open repair requests</p><h2 id="open-repairs-heading">Small repairs waiting for help.</h2></div><p>Real requests from customers.<br /> See something you can fix?</p></div>
     <div className="open-repairs-grid" aria-busy={loading}>
       {feed.jobs.map(job=><article className="open-repair-card" key={job.id}>
-        {job.media_urls[0]&&(/\.(mp4|mov|webm)(?:\?|$)/i.test(job.media_urls[0])?<a className="repair-media-link" href={job.media_urls[0]} target="_blank" rel="noreferrer">View repair video ↗</a>:<img src={job.media_urls[0]} alt="Customer’s repair" loading="lazy" referrerPolicy="no-referrer" />)}
+        {job.media_urls[0]&&(/\.(mp4|mov|webm)(?:\?|$)/i.test(job.media_urls[0])?<a className="repair-media-link" href={job.media_urls[0]} target="_blank" rel="noreferrer">View repair video ↗</a>:<a className="repair-photo-link" href={job.media_urls[0]} target="_blank" rel="noreferrer" aria-label={"View full-size repair photo: "+job.title}><img src={job.media_urls[0]} alt="Customer’s repair" loading="lazy" referrerPolicy="no-referrer" /></a>)}
         <div className="open-repair-body"><p className="repair-meta">ZIP {job.zip} · <time dateTime={job.created_at}>{new Date(job.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</time></p><h3>{job.title}</h3><p className="repair-excerpt">{job.description}</p><Link href="/handyman?view=signup#account">Sign up to send a free estimate →</Link></div>
       </article>)}
     </div>

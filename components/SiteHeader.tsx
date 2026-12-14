@@ -1,12 +1,20 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => { if (!headerRef.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
   const handymanArea = pathname.startsWith("/handyman") || pathname.startsWith("/repair-jobs") || pathname.startsWith("/admin");
   const [signedIn, setSignedIn] = useState(false);
   const [sessionKnown, setSessionKnown] = useState(false);
@@ -35,10 +43,10 @@ export default function SiteHeader() {
       setSigningOut(false);
     }
   }
-  return <header className="site-header" onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
+  return <header ref={headerRef} className="site-header" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget as Node))setOpen(false);}} onKeyDown={e => { if (e.key === "Escape" && open) { e.preventDefault();setOpen(false);menuRef.current?.focus(); } }}>
     <div className="site-nav shell">
       <Link href={accountMenu ? "/handyman/dashboard" : "/"} className="brand" aria-label={accountMenu ? "NotDIY handyman dashboard" : "NotDIY home"} onClick={() => setOpen(false)}><img src="/notdiy-logo.svg" alt="notDIY" width="142" height="40" /></Link>
-      <button className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}<span aria-hidden="true">{open ? "×" : "☰"}</span></button>
+      <button ref={menuRef} className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}<span aria-hidden="true">{open ? "×" : "☰"}</span></button>
       <nav id="main-navigation" className={`site-links ${open ? "is-open" : ""}`} aria-label={accountMenu ? "Handyman account navigation" : "Main navigation"} aria-busy={handymanArea && !sessionKnown}>
         {handymanArea && !sessionKnown ? <span className="nav-loading">Loading account…</span> : accountMenu ? <>
           <Link href="/repair-jobs" aria-current={pathname.startsWith("/repair-jobs") ? "page" : undefined} onClick={() => setOpen(false)}>Find jobs</Link>

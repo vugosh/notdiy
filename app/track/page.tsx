@@ -1,6 +1,6 @@
 "use client";
 import {readRequestAccess,isRequestAccessToken} from "@/lib/request-access";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { marketplace } from "@/lib/marketplace-client";
 import {
   Booking,
@@ -34,20 +34,22 @@ export default function Track() {
     [busy, setBusy] = useState(false),
     [chosen, setChosen] = useState<Offer | null>(null),
     [agreed, setAgreed] = useState(false);
-  const accessLoaded=useRef(false);
   async function load(c: Record<string, string>) {
     const r = await marketplace("track", c);
     setView(r);
     return r;
   }
   useEffect(() => {
-    if(accessLoaded.current)return;
-    accessLoaded.current=true;
-    const c=readRequestAccess(window.location.hash);
-    if(!c)return;
-    window.history.replaceState(null,"",window.location.pathname+window.location.search);
-    setEmail(c.email);setCredentials(c);setBusy(true);
-    load(c).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));
+    function openPrivateLink() {
+      const c=readRequestAccess(window.location.hash);
+      if(!c)return;
+      window.history.replaceState(null,"",window.location.pathname+window.location.search);
+      setEmail(c.email);setCredentials(c);setView(null);setMessage("");setBusy(true);
+      load(c).catch(e=>{setCredentials(null);setMessage(e.message);}).finally(()=>setBusy(false));
+    }
+    openPrivateLink();
+    window.addEventListener("hashchange",openPrivateLink);
+    return()=>window.removeEventListener("hashchange",openPrivateLink);
   },[]);
   useEffect(() => {
     if (!credentials || view?.booking?.status !== "pending_payment") return;
@@ -101,6 +103,7 @@ export default function Track() {
           <input
             required
             type="email"
+            disabled={busy}
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
@@ -117,6 +120,8 @@ export default function Track() {
             placeholder="For example: 4827"
             inputMode="numeric"
             maxLength={32}
+            disabled={busy}
+            onFocus={e=>e.currentTarget.select()}
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
           />
