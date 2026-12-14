@@ -304,3 +304,9 @@ article.nd > h2 { margin-top:32px; }
 .repair-photo-link img { display:block; }
 .button:disabled { opacity:.55; cursor:wait; }
 @media(max-width:760px) { .nd input,.nd textarea,.nd select,.nd [role="alert"] { scroll-margin-top:90px; } }
+@media(max-width:760px) {
+ .site-footer .footer-grid > div > a:not(.brand) { min-height:44px; display:flex; align-items:center; margin-bottom:2px; }
+ .open-repair-body > a { min-height:44px; display:inline-flex; align-items:center; margin-top:12px; }
+ .nd input[type="file"]::file-selector-button { min-height:44px; }
+ .nd form > button[type="submit"] { width:100%; }
+}
