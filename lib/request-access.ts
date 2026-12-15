@@ -10,3 +10,12 @@ export function readRequestAccess(fragment: string) {
   const email = params.get("email") || "", token = params.get("access") || "";
   return email && isRequestAccessToken(token) ? {email,tracking_number:token} : null;
 }
+
+export const REQUEST_ACCESS_SESSION_KEY='notdiy:request-access:v1';
+export function cachedRequestAccess(raw:string|null,now=Date.now()) {
+  try {
+    const saved=JSON.parse(raw||'null');
+    if(!saved||typeof saved.email!=='string'||!saved.email||typeof saved.tracking_number!=='string'||!isRequestAccessToken(saved.tracking_number)||typeof saved.expires_at!=='number'||saved.expires_at<=now)return null;
+    return {email:saved.email,tracking_number:saved.tracking_number};
+  }catch{return null;}
+}

@@ -1,4 +1,5 @@
 "use client";
+import {futureLocalTime} from "@/lib/appointment-time";
 import { useState } from "react";
 import { Booking, BookingEvent, when } from "@/lib/marketplace-types";
 import { REFUND_REASONS } from "@/lib/booking-policy";
@@ -122,12 +123,12 @@ export default function BookingControls({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            send(
+            try { send(
               mode,
               mode === "reschedule"
-                ? { appointment_at: new Date(date).toISOString() }
+                ? { appointment_at: futureLocalTime(String(new FormData(e.currentTarget).get("appointment_at")||""),"appointment time") }
                 : { reason: mode === "request_refund" ? refundReason + ": " + reason : reason },
-            );
+            ); } catch(e) {setError(e instanceof Error ? e.message : "Choose a valid appointment time.");}
           }}
         >
           <h4>{({cancel:"Cancel this booking",reschedule:"Suggest a new appointment",request_refund:"Request a fee refund",report_problem:"Report a problem"} as Record<string,string>)[mode] || mode}</h4>
@@ -162,8 +163,10 @@ export default function BookingControls({
               <input
                 required
                 type="datetime-local"
+                name="appointment_at"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
+                onInput={(e) => setDate(e.currentTarget.value)}
               />
             </label>
           ) : (

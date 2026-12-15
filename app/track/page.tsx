@@ -1,5 +1,5 @@
 "use client";
-import {readRequestAccess,isRequestAccessToken} from "@/lib/request-access";
+import {readRequestAccess,isRequestAccessToken,cachedRequestAccess,REQUEST_ACCESS_SESSION_KEY} from "@/lib/request-access";
 import { useEffect, useState } from "react";
 import { marketplace } from "@/lib/marketplace-client";
 import {
@@ -37,15 +37,17 @@ export default function Track() {
   async function load(c: Record<string, string>) {
     const r = await marketplace("track", c);
     setView(r);
+    try { sessionStorage.setItem(REQUEST_ACCESS_SESSION_KEY,JSON.stringify({...c,expires_at:Date.now()+12*60*60*1000})); } catch { /* Private browsing can disable storage; email links still work. */ }
     return r;
   }
   useEffect(() => {
     function openPrivateLink() {
-      const c=readRequestAccess(window.location.hash);
+      let c=readRequestAccess(window.location.hash);
+      if(!c&&!window.location.hash) { try {c=cachedRequestAccess(sessionStorage.getItem(REQUEST_ACCESS_SESSION_KEY));}catch{} }
       if(!c)return;
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
       setEmail(c.email);setCredentials(c);setView(null);setMessage("");setBusy(true);
-      load(c).catch(e=>{setCredentials(null);setMessage(e.message);}).finally(()=>setBusy(false));
+      load(c).catch(e=>{setCredentials(null);try{sessionStorage.removeItem(REQUEST_ACCESS_SESSION_KEY);}catch{}setMessage(e.message);}).finally(()=>setBusy(false));
     }
     openPrivateLink();
     window.addEventListener("hashchange",openPrivateLink);
@@ -81,6 +83,7 @@ export default function Track() {
         className="nd-card"
         onSubmit={async (e) => {
           e.preventDefault();
+          try{sessionStorage.removeItem(REQUEST_ACCESS_SESSION_KEY);}catch{}
           setBusy(true);
           setMessage("");
           const c = {

@@ -23,6 +23,7 @@ type Item = {
 };
 type Legacy={offer:{id:string;price_cents:number;status:string;message:string};request:{id:string;title:string;description:string;job_status:string};contact:Contact|null};
 export default function Dashboard() {
+ const [needsSignIn,setNeedsSignIn]=useState(false);
  const [legacy,setLegacy]=useState<Legacy[]>([]),[wallet,setWallet]=useState(0);
   const [items, setItems] = useState<Item[]>([]),
     [message, setMessage] = useState(""),
@@ -31,8 +32,10 @@ export default function Dashboard() {
   async function load() {
     try {
       const r = await marketplace("dashboard");
+      setNeedsSignIn(false);setMessage("");
       setItems(r.items);setLegacy(r.legacy||[]);setWallet(r.legacy_wallet_cents||0);
     } catch (e) {
+      if(e instanceof Error && e.message==="Please sign in.")setNeedsSignIn(true);
       setMessage(e instanceof Error ? e.message : "Could not load jobs");
     } finally {
       setLoading(false);
@@ -66,6 +69,7 @@ export default function Dashboard() {
       setBusy("");
     }
   }
+  if(needsSignIn)return <div className="nd"><h1>Sign in to your handyman account</h1><p>Sign in to view your estimates and bookings.</p><Link className="button" href="/handyman?view=login#account">Sign in →</Link></div>;
   return (
     <div className="nd">
       <p className="eyebrow">Your workspace</p><h1>My offers & bookings</h1>
