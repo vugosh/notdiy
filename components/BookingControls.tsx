@@ -1,4 +1,5 @@
 "use client";
+import UiIcon from "@/components/UiIcon";
 import {futureLocalTime} from "@/lib/appointment-time";
 import { useState } from "react";
 import { Booking, BookingEvent, when } from "@/lib/marketplace-types";
@@ -47,11 +48,9 @@ export default function BookingControls({
     <section className="nd-card">
       <span className={"status-pill " + (booking.status === "pending_payment" ? "is-pending" : ["cancelled","completed"].includes(booking.status) ? "is-closed" : "")}>{({pending_payment:"Waiting for booking confirmation",confirmed:"Booking confirmed",awaiting_confirmation:"Waiting for completion confirmation",completed:"Repair completed",cancelled:"Booking cancelled"} as Record<string,string>)[booking.status] || booking.status}</span>
       <h3>Your booking</h3>
-      <p>Appointment: {when(booking.appointment_at)}</p>
-      <p>
-        {actor === "customer" ? "Handyman’s NotDIY fee" : "Your NotDIY fee"}: {booking.payment_status.replaceAll("_", " ")}
-        {booking.refund_status ? " · Refund: " + booking.refund_status : ""}
-      </p>
+      <div className="visit-time"><UiIcon name="calendar"/><div><span>Your appointment</span><strong>{when(booking.appointment_at)}</strong></div></div>
+      {actor==="customer"&&<p className="privacy-note"><UiIcon name="check"/>No payment to NotDIY. Pay your handyman directly.</p>}
+      <details className="compact-details"><summary>{actor==="customer" ? "Booking payment details" : "Your NotDIY fee"}</summary><p>{actor === "customer" ? "Handyman’s NotDIY fee" : "Your NotDIY fee"}: {booking.payment_status.replaceAll("_", " ")}{booking.refund_status ? " · Refund: " + booking.refund_status : ""}</p></details>
       {booking.status === "pending_payment" && (
         <p>
           Waiting for the handyman’s $10 payment. Contact details remain

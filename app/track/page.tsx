@@ -12,6 +12,7 @@ import {
   offerRange,
   when,
 } from "@/lib/marketplace-types";
+import UiIcon from "@/components/UiIcon";
 import Dialog from "@/components/Dialog";
 import BookingControls from "@/components/BookingControls";
 type View = {
@@ -138,11 +139,10 @@ export default function Track() {
       )}
       {view && (
         <>
-          <section className="nd-card">
+          <section className="nd-card request-overview">
             {view.request.request_code && <span className="status-pill">Request #{view.request.request_code}</span>}
             <h2>{view.request.title}</h2>
-            <p>{view.request.description}</p>
-            <p>ZIP {view.request.zip}</p>
+            <p className="icon-line"><UiIcon name="pin"/>ZIP {view.request.zip}</p><details className="compact-details"><summary>Repair description</summary><p>{view.request.description}</p></details>
             <button
               disabled={busy}
               onClick={() =>
@@ -170,27 +170,18 @@ export default function Track() {
           )}
           {view.contact && (
             <section className="nd-card">
-              <h2>Your handyman</h2>
-              <p>{view.contact.full_name}</p>
-              <p>
-                {view.contact.phone} · {view.contact.email}
-              </p>
+              <h2>Your handyman</h2><p>{view.contact.full_name || "Your selected handyman"}</p><div className="contact-actions">{view.contact.phone&&<a className="button button-secondary" href={"tel:"+view.contact.phone}>Call handyman</a>}{view.contact.email&&<a className="button button-secondary" href={"mailto:"+view.contact.email}><UiIcon name="mail"/>Email handyman</a>}</div>
             </section>
           )}
           {!view.selection_open && <p className="nd-notice" role="note">Your repair request is saved. Handyman offers and selection are not available yet. You can check this page later using your private email link.</p>}
-          <h2>Compare your estimates</h2><p className="field-hint">Choose based on the work included, estimated price range, and appointment. Agree on the final price after the on-site inspection and before work starts.</p>
+          <h2>{view.booking&&view.booking.status!=="cancelled" ? "Your selected estimate" : "Compare your estimates"}</h2><p className="field-hint">Estimated range now. Final price agreed before work.</p>
           {view.offers.length === 0 && <div className="empty-state"><h3>No estimates yet</h3><p>{view.selection_open ? "Your repair is posted. Check back here to compare offers from local handymen." : "Your repair is saved. Estimates will appear here when offers become available."}</p></div>}
           <div className="offer-grid">
           {view.offers.map((o) => (
-            <article key={o.id} className="nd-card">
-              <h3>
-                {o.handyman_name || "Local handyman"}
-              </h3>
-              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><p>{o.scope}</p>
-              <p>Materials: {o.materials}</p>
-              <p>Exclusions: {o.exclusions || "None specified"}</p>
-              <p>Appointment: {when(o.appointment_at)}</p>
-              <p>Offer expires: {when(o.expires_at)}</p>
+            <article key={o.id} className="nd-card estimate-card">
+              <div className="estimate-person"><span className="mini-icon"><UiIcon name="person"/></span><h3>{o.handyman_name || "Local handyman"}</h3></div>
+              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><div className="visit-time"><UiIcon name="calendar"/><div><span>Proposed visit</span><strong>{when(o.appointment_at)}</strong></div></div>
+              <details className="compact-details"><summary>Work & materials</summary><p>{o.scope}</p><p><strong>Materials:</strong> {o.materials}</p><p><strong>Not included:</strong> {o.exclusions || "None specified"}</p><p>Accept by {when(o.expires_at)}</p></details>
               <button
                 disabled={
                   busy ||
@@ -203,7 +194,7 @@ export default function Track() {
                   setAgreed(false);
                 }}
               >
-                Choose this handyman
+                {view.booking?.offer_id===o.id&&view.booking.status!=="cancelled" ? "Selected" : "Choose this handyman"}
               </button>
             </article>
           ))}</div>
