@@ -82,7 +82,7 @@ export default function BookingControls({
       )}
       <div className="nd-actions">
         {active && (
-          <button disabled={busy} onClick={() => setMode("cancel")}>
+          <button type="button" disabled={busy} onClick={() => setMode("cancel")}>
             Cancel booking
           </button>
         )}

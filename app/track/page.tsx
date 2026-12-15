@@ -180,7 +180,7 @@ export default function Track() {
           {view.offers.map((o) => (
             <article key={o.id} className="nd-card estimate-card">
               <div className="estimate-person"><span className="mini-icon"><UiIcon name="person"/></span><h3>{o.handyman_name || "Local handyman"}</h3></div>
-              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><div className="visit-time"><UiIcon name="calendar"/><div><span>Proposed visit</span><strong>{when(o.appointment_at)}</strong></div></div>
+              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><div className="visit-time"><UiIcon name="calendar"/><div><span>{view.booking?.offer_id===o.id ? "Agreed visit" : "Proposed visit"}</span><strong>{when(view.booking?.offer_id===o.id ? view.booking.appointment_at : o.appointment_at)}</strong></div></div>
               <details className="compact-details"><summary>Work & materials</summary><p>{o.scope}</p><p><strong>Materials:</strong> {o.materials}</p><p><strong>Not included:</strong> {o.exclusions || "None specified"}</p><p>Accept by {when(o.expires_at)}</p></details>
               <button
                 disabled={
