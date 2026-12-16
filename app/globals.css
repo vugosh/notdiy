@@ -402,3 +402,17 @@ article.nd > h2 { margin-top:32px; }
  .contact-actions { flex-direction:column; }
  .estimate-card .offer-price { font-size:34px; }
 }
+
+/* Compact repair previews; enlarge without leaving the job list. */
+.repair-gallery { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 8px; }
+.nd .repair-thumbnail { position:relative; width:104px; height:88px; padding:0; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#edf1eb; }
+.repair-thumbnail img,.repair-thumbnail video { width:100%; height:100%; object-fit:cover; display:block; }
+.repair-thumbnail-number { position:absolute; top:5px; right:5px; min-width:22px; padding:2px 5px; border-radius:6px; background:#ffffffeb; color:#23372e; font-size:12px; }
+.repair-video-label { position:absolute; left:5px; bottom:5px; padding:3px 6px; border-radius:5px; background:#23372ee6; color:white; font-size:12px; }
+.nd .repair-gallery-hint { font-size:13px; color:var(--muted); margin:0 0 18px; }
+.dialog-panel:has(.repair-viewer) { width:min(100%,960px); }
+.repair-viewer > img,.repair-viewer > video { display:block; width:100%; height:auto; max-height:calc(100dvh - 230px); object-fit:contain; background:#f3f5f1; border-radius:10px; }
+.repair-viewer-controls { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; }
+.nd .repair-viewer-controls button { min-height:44px; padding:10px 14px; }
+.repair-viewer-controls span { white-space:nowrap; font-size:14px; }
+@media(max-width:480px) { .nd .repair-thumbnail { width:88px; height:80px; } .nd .repair-viewer-controls button { padding:10px; font-size:14px; } }

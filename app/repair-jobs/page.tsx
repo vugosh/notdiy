@@ -3,6 +3,7 @@ import {offerTimes} from "@/lib/appointment-time";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Dialog from "@/components/Dialog";
+import RepairGallery from "@/components/RepairGallery";
 import Map, { Marker } from "react-map-gl/mapbox";
 import { marketplace } from "@/lib/marketplace-client";
 type Job = {
@@ -202,13 +203,7 @@ export default function Jobs() {
             Exact address and contact details stay private until selection and
             fee payment.
           </p>
-          {j.media_urls?.map((url, i) => (
-            <p key={url}>
-              <a href={url} target="_blank" rel="noreferrer">
-                View repair photo/video {i + 1}
-              </a>
-            </p>
-          ))}
+          <RepairGallery urls={j.media_urls} title={j.title}/>
           <button
             disabled={!ready || busy || sent.includes(j.id)}
             onClick={() => {
