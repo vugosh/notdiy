@@ -13,6 +13,7 @@ import {
   offerRange,
   when,
 } from "@/lib/marketplace-types";
+import BookingMessages from "@/components/BookingMessages";
 import BookingControls from "@/components/BookingControls";
 type Item = {
   offer: Offer;
@@ -80,7 +81,7 @@ export default function Dashboard() {
           {message}
         </p>
       )}
-      {(legacy.length>0||wallet!==0)&&<details className="nd-card"><summary>Previous test history and wallet records</summary><p>Previous wallet balance: {dollars(wallet)}. This balance is preserved separately; new offers are free. No automatic conversion or new $10 charge applies to old offers.</p>{legacy.map(item=><article key={item.offer.id}><h3>{item.request.title}</h3><p>Previous offer: {dollars(item.offer.price_cents)} · {item.offer.status}</p><p>{item.offer.message}</p>{item.contact&&<p>Previously shared contact: {item.contact.name} · {item.contact.email} · {item.contact.phone} · {item.contact.address}</p>}</article>)}</details>}
+      {(legacy.length>0||wallet!==0)&&<details className="nd-card"><summary>Previous test history and wallet records</summary><p>Previous wallet balance: {dollars(wallet)}. This balance is preserved separately; new offers are free. No automatic conversion or new $10 charge applies to old offers.</p>{legacy.map(item=><article key={item.offer.id}><h3>{item.request.title}</h3><p>Previous offer: {dollars(item.offer.price_cents)} · {item.offer.status}</p><p>{item.offer.message}</p></article>)}</details>}
       {loading ? (
         <p>Loading…</p>
       ) : items.length === 0 ? (
@@ -94,7 +95,7 @@ export default function Dashboard() {
               {offerRange(item.offer)} estimated · $10 NotDIY fee if selected. After inspecting the job on site, agree on an exact price close to this range before starting. Explain any increase and get customer approval.
             </p>
             <p>{item.offer.scope}</p>
-            <p>Materials: {item.offer.materials}</p>
+            {item.offer.materials&&<p>Materials: {item.offer.materials}</p>}
             <p>
               Appointment:{" "}
               {when(item.booking?.appointment_at || item.offer.appointment_at)}
@@ -109,7 +110,7 @@ export default function Dashboard() {
               <div className="nd-notice">
                 <p>
                   The customer selected you. Pay the $10 fee to confirm and
-                  unlock contact details.
+                  unlock the repair address and booking messages.
                 </p>
                 <Link href="/handyman/billing">Update card</Link>
                 <button
@@ -124,19 +125,16 @@ export default function Dashboard() {
             )}
             {item.contact ? (
               <section>
-                <h3>Customer contact</h3>
-                <p>{item.contact.name}</p>
+                <h3>Repair address</h3>
                 <p>{item.contact.address}</p>
-                <p>
-                  {item.contact.email} · {item.contact.phone}
-                </p>
+                <p>Use booking messages below to arrange access and timing. Phone and email stay private.</p>
               </section>
             ) : (
               <p>
-                Customer name, address and contact details are private until
-                payment succeeds.
+                The repair address stays private until selection and fee payment. Phone and email are never shared.
               </p>
             )}
+            {item.booking?.confirmed_at && <BookingMessages key={item.booking.id} bookingId={item.booking.id} actor="handyman"/>}
             {item.booking && (
               <BookingControls
                 booking={item.booking}

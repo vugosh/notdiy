@@ -33,6 +33,6 @@ export default function OpenRepairs() {
     {error&&<p role="status" className="repair-feed-note">{error} <button className="text-link" onClick={()=>load(feed.next_cursor||undefined)}>Try again</button></p>}
     {feed.next_cursor&&<div className="repair-feed-more"><button className="button button-secondary" disabled={loading} onClick={()=>{expanded.current=true;load(feed.next_cursor!);}}>{loading?'Loading…':'Show more repairs'}</button></div>}
     <div className="repair-feed-join"><div><h3>Can you help?</h3><p>Sign up as a handyman to send a free estimate. Already registered? <Link href="/handyman?view=login#account">Sign in</Link>.</p></div><Link className="button" href="/handyman?view=signup#account">Sign up as a handyman <span aria-hidden="true">→</span></Link></div>
-    <p className="repair-feed-note">Customer contact details and exact addresses stay private until a booking is confirmed.</p>
+    <p className="repair-feed-note">Phone numbers and emails stay private. Only the repair address is shared with the selected handyman after booking confirmation.</p>
   </section>;
 }

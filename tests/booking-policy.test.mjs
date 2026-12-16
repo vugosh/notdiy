@@ -10,8 +10,10 @@ test('contacts stay private for unpaid, pending-refund and refunded bookings',()
  assert.equal(contactUnlocked({confirmed_at:null,payment_status:'paid'}),false);
  assert.equal(contactUnlocked({confirmed_at:'2026-01-01',payment_status:'paid'}),true);
 });
-test('offers reject expired appointments, invalid prices and incomplete scope',()=>{
- const o={price_cents:10000,price_max_cents:12000,scope:'Adjust the cabinet hinges',materials:'Screws included',exclusions:'No door replacement',appointment_at:new Date(Date.now()+86400000).toISOString(),expires_at:new Date(Date.now()+3600000).toISOString()};
+test('simple estimates accept optional notes and reject invalid ranges and contact details',()=>{
+ const o={price_cents:10000,price_max_cents:12000,notes:'Adjust hinges; screws included.'};
  assert.equal(validOffer(o),true);
- for(const change of [{price_max_cents:9000},{price_max_cents:NaN},{price_cents:NaN},{price_cents:1000.5},{price_cents:-100},{materials:''},{scope:'Fix'},{appointment_at:'2000-01-01'},{expires_at:'2000-01-01'},{expires_at:new Date(Date.now()+172800000).toISOString()}])assert.equal(validOffer({...o,...change}),false);
+ assert.equal(validOffer({price_cents:10000,price_max_cents:12000}),true);
+ for(const change of [{price_max_cents:9000},{price_max_cents:NaN},{price_cents:NaN},{price_cents:1000.5},{price_cents:-100},{notes:'x'.repeat(4001)},{notes:'Call (215) 555-1234'},{notes:'Email me@example.com'},{notes:'See https://example.com'}])assert.equal(validOffer({...o,...change}),false);
+ assert.equal(validOffer({...o,notes:'Can visit 2026-12-18 at 10:30. Estimate $100–$120.'}),true);
 });

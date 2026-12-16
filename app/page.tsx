@@ -5,7 +5,7 @@ import { bookingsOpen } from "@/lib/launch-status";
 
 const steps: [string,string,IconName][] = [
   ["Show the problem", "Add a photo and a few details. No price needed.","camera"],
-  ["Choose your help", "Compare up to 3 estimated price ranges and visit times.","compare"],
+  ["Choose your help", "Compare up to 3 estimated price ranges and notes.","compare"],
   ["Get it fixed", "Agree on the final price before work. Pay your handyman directly.","check"],
 ];
 export default function Home() {
@@ -23,7 +23,7 @@ export default function Home() {
     <section className="home-section shell faq-section"><div><p className="eyebrow">Good to know</p><h2>A few simple answers.</h2></div><div className="faq-list visual-faq">
       <details><summary>Do customers pay NotDIY?</summary><p>No. Posting a repair, comparing estimates, and choosing a handyman are free. You pay your handyman directly after the repair.</p></details>
       <details><summary>Is the price range a fixed quote?</summary><p>No. It’s an estimate based on your description and photos. After inspecting the job, the handyman should give an exact price close to that range. Any increase needs a clear explanation and your approval before work starts.</p></details>
-      <details><summary>When are my contact details shared?</summary><p>Handymen initially see only your repair details and ZIP code. Your name, full address, phone number, and email are shared with your chosen handyman once the booking is confirmed. Keep personal details out of photos and descriptions.</p></details>
+      <details><summary>Will my contact details stay private?</summary><p>Your phone number and email stay private. Handymen initially see only the repair details and ZIP code. After selection and the handyman’s booking fee payment, only the repair address is shared. Arrange your visit through booking messages. Keep personal details out of photos and descriptions.</p></details>
       <details><summary>Where does NotDIY work?</summary><p>{open ? "Enter your ZIP code to connect with handymen who cover your area. Available estimates depend on nearby handymen." : "You can post a repair now. Handyman offers and selection are not available yet. Posting a request does not book a visit."}</p></details>
     </div></section>
     <OpenRepairs />

@@ -3,7 +3,7 @@ export default function BookingPolicy() {
     <article className="nd">
       <h1>Booking fees, cancellations and refunds</h1>
       <p>Customers post repair details without setting a price. Handymen provide an estimated price range based on those details. After inspecting the job on site, the handyman and customer must agree on the exact price before any work starts. The final price should stay close to the offered range. Any increase requires a clear explanation and the customer's approval. Customers pay the handyman directly.</p>
-      <p>Effective December 6, 2026.</p>
+      <p>Updated December 15, 2026.</p>
       <h2>Customers pay NotDIY nothing</h2>
       <p>
         Posting a repair request, comparing offers and selecting a handyman are
@@ -12,25 +12,24 @@ export default function BookingPolicy() {
       </p>
       <h2>Handymen pay $10 when selected</h2>
       <p>
-        Joining and sending offers are free. When a customer selects your offer
-        and appointment, we attempt to charge your authorized saved card $10. If
+        Joining and sending offers are free. When a customer selects your estimate, we attempt to charge your authorized saved card $10. If
         payment is not completed within 30 minutes, the pending selection may
         expire and the customer can choose another offer. The booking confirms
-        and both parties receive contact details only after payment succeeds.
+        and the selected handyman receives only the repair address after payment succeeds. Both parties arrange the visit through booking messages; phone numbers and email addresses stay private.
         The fee covers a confirmed introduction, not a guarantee of completed
         work or customer payment.
       </p>
       <h2>Cancellation</h2>
       <p>
         Cancel from the booking page as soon as plans change. Before
-        confirmation and contact release, no fee is retained. After
+        confirmation and address release, no fee is retained. After
         confirmation, cancellation alone—including cancellation agreed by both
         parties—does not automatically qualify for a refund. Handyman
         cancellations and no-shows normally do not qualify.
       </p>
       <h2>Rescheduling</h2>
       <p>
-        Propose a new appointment from the booking page. The other party must
+        Arrange an appointment in booking messages and propose the time from the booking page. The other party must
         accept it. Rescheduling the same booking does not create another $10
         charge.
       </p>
@@ -59,8 +58,7 @@ export default function BookingPolicy() {
       <h2>Privacy and fair use</h2>
       <p>
         Before confirmation, handymen see repair information and ZIP location,
-        not the customer’s name, phone, email or full address. Only the selected
-        handyman receives those details after the fee succeeds. Do not place
+        not the customer’s name, phone, email or full address. After the fee succeeds, only the selected handyman receives the repair address. Neither party receives the other’s phone number or email. Use booking messages for arrangements. Do not place
         personal contact details in descriptions, offers or uploaded media.
         False cancellation or refund claims may result in account restrictions
         after review.

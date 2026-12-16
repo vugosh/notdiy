@@ -53,8 +53,7 @@ export default function BookingControls({
       <details className="compact-details"><summary>{actor==="customer" ? "Booking payment details" : "Your NotDIY fee"}</summary><p>{actor === "customer" ? "Handyman’s NotDIY fee" : "Your NotDIY fee"}: {booking.payment_status.replaceAll("_", " ")}{booking.refund_status ? " · Refund: " + booking.refund_status : ""}</p></details>
       {booking.status === "pending_payment" && (
         <p>
-          Waiting for the handyman’s $10 payment. Contact details remain
-          private.
+          Waiting for the handyman’s $10 payment. The address and booking messages will unlock after confirmation. Phone and email stay private.
         </p>
       )}
       {booking.cancellation_reason && (
@@ -88,7 +87,7 @@ export default function BookingControls({
         )}
         {booking.status === "confirmed" && (
           <button disabled={busy} onClick={() => setMode("reschedule")}>
-            Propose new time
+            {booking.appointment_at ? "Propose new time" : "Arrange appointment"}
           </button>
         )}
         {actor === "handyman" && booking.status === "confirmed" && (
@@ -158,7 +157,7 @@ export default function BookingControls({
           )}
           {mode === "reschedule" ? (
             <label>
-              New appointment (your local time)
+              Appointment (your local time)
               <input
                 required
                 type="datetime-local"

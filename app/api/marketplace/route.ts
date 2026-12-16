@@ -1,3 +1,4 @@
+import {publicRepairText} from "@/lib/public-repairs";
 import {requestAccessPath} from "@/lib/request-access";
 import {paymentMode} from "@/lib/payment-mode";
 import {randomUUID,createHmac} from "node:crypto";
@@ -21,6 +22,7 @@ import {
 import {
   POLICY_VERSION,
   validOffer,
+  containsContactDetails,
   contactUnlocked,
 } from "@/lib/booking-policy";
 export const runtime = "nodejs";
@@ -39,7 +41,7 @@ function publicBooking(b: Record<string, unknown> | null) {
   const { payment_intent_id, refund_id, ...safe } = b;
   void payment_intent_id;
   void refund_id;
-  return safe;
+  return {...safe,...Object.fromEntries(["cancellation_reason","refund_reason","refund_decision"].filter(key=>typeof safe[key]==="string").map(key=>[key,publicRepairText(safe[key] as string)]))};
 }
 export async function POST(req: Request) {
   try {
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
       if(!result(await db.rpc('nd_rate_limit',{p_key:key})))throw new Error('Too many requests. Please try again later.');
       const data=body.request||{};
       for(const field of ['first_name','last_name','email','phone','address','zip','title','description']) if(typeof data[field]!=='string'||!data[field].trim()||data[field].length>4000)throw new Error('Enter all required request details.');
+      if(containsContactDetails(data.title+" "+data.description))throw new Error("Keep phone numbers, email addresses, and links out of the repair title and description.");
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)||!/^\d{5}$/.test(data.zip))throw new Error('Enter a valid email and ZIP code.');
       if(!Array.isArray(data.media_urls)||data.media_urls.length<1||data.media_urls.length>10||data.media_urls.some((url:unknown)=>typeof url!=='string'||!url.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL+'/storage/v1/object/public/request-media/')))throw new Error('Invalid repair media.');
       if(!Number.isFinite(data.lat)||!Number.isFinite(data.lng)||Math.abs(data.lat)>90||Math.abs(data.lng)>180)throw new Error('Invalid ZIP location.');
@@ -118,7 +121,7 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: true,
           message:
-            "Selection received. Contact details unlock after the handyman’s $10 fee is paid.",
+            "Selection received. The repair address and booking messages unlock after the handyman’s $10 fee is paid. Phone and email stay private.",
         });
       }
       if (action === "customer_action") {
@@ -183,21 +186,10 @@ export async function POST(req: Request) {
               .eq("id", o.handyman_id)
               .maybeSingle(),
           );
-          return { ...o, handyman_name: p?.full_name || "Local handyman" };
+          return { ...o, scope:publicRepairText(o.scope), materials:publicRepairText(o.materials), exclusions:publicRepairText(o.exclusions), handyman_name: publicRepairText(p?.full_name || "Local handyman") };
         }),
       );
-      let contact = null;
-      if (contactUnlocked(b)) {
-        const p = optionalResult(
-          await db
-            .from("handyman_profiles")
-            .select("full_name,phone")
-            .eq("id", b.handyman_id)
-            .maybeSingle(),
-        );
-        const u = await db.auth.admin.getUserById(b.handyman_id);
-        contact = { ...p, email: u.data.user?.email };
-      }
+      const contact = null; // Counterpart phone and email are never returned.
       const events = b
         ? result(
             await db
@@ -209,23 +201,21 @@ export async function POST(req: Request) {
           )
         : [];
       const legacyOffers=result(await db.from('offers').select('id,handyman_id,price_cents,message,status').eq('request_id',r.id));
-      const legacyAccepted=legacyOffers.find(o=>o.status==='accepted');
-      let legacyContact=null;
-      if(legacyAccepted){const p=optionalResult(await db.from('handyman_profiles').select('full_name,phone').eq('id',legacyAccepted.handyman_id).maybeSingle()); const u=await db.auth.admin.getUserById(legacyAccepted.handyman_id);legacyContact={...p,email:u.data.user?.email};}
+      const legacyContact=null;
       return NextResponse.json({
-        legacy:{offers:legacyOffers,contact:legacyContact,job_status:r.job_status},
+        legacy:{offers:legacyOffers.map(o=>({...o,message:publicRepairText(o.message || "")})),contact:legacyContact,job_status:r.job_status},
         request: {
           id: r.id,
           request_code:r.request_code,
-          title: r.title,
-          description: r.description,
+          title: publicRepairText(r.title),
+          description: publicRepairText(r.description),
           zip: r.zip,
           media_urls: r.media_urls,
         },
         selection_open: bookingsOpen(),
         offers: offered,
         booking: publicBooking(b),
-        events,
+        events:events.map(e=>({...e,details:{...e.details,...(e.details?.reason?{reason:publicRepairText(e.details.reason)}:{})}})),
         contact,
       });
     }
@@ -330,10 +320,10 @@ export async function POST(req: Request) {
     if (action === "offer") {
       if (!validOffer(body))
         throw new Error(
-          "Enter a valid price, scope, materials, future appointment and expiry.",
+          "Enter a valid estimated minimum, maximum, and notes without contact details.",
         );
       result(
-        await db.rpc("nd_create_offer", { p_user: user.id, p_data: {...body,payment_mode:paymentMode()} }),
+        await db.rpc("nd_create_offer", { p_user: user.id, p_data: {request_id:body.request_id,price_cents:body.price_cents,price_max_cents:body.price_max_cents,notes:body.notes || "",payment_mode:paymentMode()} }),
       );
       await deliverNotifications();
       return NextResponse.json({ ok: true });
@@ -414,8 +404,8 @@ export async function POST(req: Request) {
               Math.sin(((Number(r.lng) - lng) * rad) / 2) ** 2;
           return {
             id: r.id,
-            title: r.title,
-            description: r.description,
+            title: publicRepairText(r.title),
+            description: publicRepairText(r.description),
             zip: r.zip,
             media_urls: r.media_urls,
             created_at: r.created_at,
@@ -475,20 +465,17 @@ export async function POST(req: Request) {
               )
             : [];
           return {
-            offer: o,
+            offer: {...o,scope:publicRepairText(o.scope),materials:publicRepairText(o.materials),exclusions:publicRepairText(o.exclusions)},
             request: {
-              title: r.title,
-              description: r.description,
+              title: publicRepairText(r.title),
+              description: publicRepairText(r.description),
               zip: r.zip,
               media_urls: r.media_urls,
             },
             booking: publicBooking(b),
-            events,
+            events:events.map(e=>({...e,details:{...e.details,...(e.details?.reason?{reason:publicRepairText(e.details.reason)}:{})}})),
             contact: contactUnlocked(b)
               ? {
-                  name: [r.first_name, r.last_name].filter(Boolean).join(" "),
-                  email: r.email,
-                  phone: r.phone,
                   address: r.address,
                 }
               : null,

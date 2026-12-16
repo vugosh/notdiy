@@ -1,5 +1,4 @@
 "use client";
-import {offerTimes} from "@/lib/appointment-time";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Dialog from "@/components/Dialog";
@@ -28,11 +27,7 @@ export default function Jobs() {
     [sent, setSent] = useState<string[]>([]);
   const [price, setPrice] = useState(""),
     [priceMax, setPriceMax] = useState(""),
-    [scope, setScope] = useState(""),
-    [materials, setMaterials] = useState(""),
-    [exclusions, setExclusions] = useState(""),
-    [appointment, setAppointment] = useState(""),
-    [expiry, setExpiry] = useState("");
+    [scope, setScope] = useState("");
   useEffect(()=>{if(selected&&message){offerError.current?.focus();offerError.current?.scrollIntoView({block:"nearest"});}},[selected,message]);
   useEffect(() => {
     marketplace("billing")
@@ -79,19 +74,14 @@ export default function Jobs() {
   async function offer(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selected) return;
-    const form=new FormData(e.currentTarget);
     setBusy(true);
     setMessage("");
     try {
-      const times=offerTimes(String(form.get("appointment_at")||""),String(form.get("expires_at")||""));
       await marketplace("offer", {
         request_id: selected.id,
         price_cents: Math.round(Number(price) * 100),
         price_max_cents: Math.round(Number(priceMax) * 100),
-        scope,
-        materials,
-        exclusions,
-        ...times,
+        notes: scope,
       });
       setSent((s) => [...s, selected.id]);
       setSelected(null);
@@ -200,8 +190,7 @@ export default function Jobs() {
           </p>
           <p>{j.description}</p>
           <p>
-            Exact address and contact details stay private until selection and
-            fee payment.
+            The repair address unlocks after selection and fee payment. Phone and email stay private; arrange the visit in booking messages.
           </p>
           <RepairGallery urls={j.media_urls} title={j.title}/>
           <button
@@ -212,10 +201,6 @@ export default function Jobs() {
               setPrice("");
               setPriceMax("");
               setScope("");
-              setMaterials("");
-              setExclusions("");
-              setAppointment("");
-              setExpiry("");
             }}
           >
             {sent.includes(j.id) ? "Offer already sent" : "Make a free offer"}
@@ -224,7 +209,7 @@ export default function Jobs() {
       ))}
       {selected && (
         <Dialog title={"Your estimate: " + selected.title} onClose={() => setSelected(null)}>
-          <p>Be clear about what you can do and what the price range includes. The customer will compare your estimate with up to two others.</p>
+          <p>Send an estimated range and any helpful notes. Arrange the visit in booking messages after selection. Your estimate is available for 7 days.</p>
           {message && <p ref={offerError} tabIndex={-1} className="nd-notice" role="alert">{message}</p>}
           <form onSubmit={offer}>
             <label>
@@ -245,55 +230,10 @@ export default function Jobs() {
             </label>
             <p>Give a realistic range based on the posted details. After the on-site inspection, agree on an exact price close to that range before starting work. Explain any increase and get customer approval.</p>
             <label>
-              What work is included?
-              <textarea
-                required
-                minLength={10}
-                maxLength={4000}
-                value={scope}
-                onChange={(e) => setScope(e.target.value)}
-              />
+              Notes
+              <textarea maxLength={4000} value={scope} onChange={e => setScope(e.target.value)} placeholder="Anything the customer should know about your estimate, materials, or availability."/>
             </label>
-            <label>
-              Are materials included?
-              <textarea
-                required
-                maxLength={2000}
-                value={materials}
-                onChange={(e) => setMaterials(e.target.value)}
-              />
-            </label>
-            <label>
-              What isn’t included?
-              <textarea
-                maxLength={2000}
-                value={exclusions}
-                onChange={(e) => setExclusions(e.target.value)}
-              />
-            </label>
-            <label>
-              Appointment (your local time)
-              <input
-                required
-                type="datetime-local"
-                name="appointment_at"
-                value={appointment}
-                onChange={(e) => setAppointment(e.target.value)}
-                onInput={(e) => setAppointment(e.currentTarget.value)}
-              />
-            </label>
-            <label>
-              Accept this estimate by
-              <input
-                required
-                type="datetime-local"
-                name="expires_at"
-                max={appointment || undefined}
-                value={expiry}
-                onChange={(e) => setExpiry(e.target.value)}
-                onInput={(e) => setExpiry(e.currentTarget.value)}
-              />
-            </label>
+            <p className="field-hint">Keep phone numbers, email addresses, and links out of notes. Use booking messages to arrange the visit.</p>
             <div className="nd-notice">
               Offers are free. If selected, NotDIY charges you $10 regardless of your estimate. The customer pays you directly at the agreed final price. Cancellation does not automatically qualify for a refund.
             </div>

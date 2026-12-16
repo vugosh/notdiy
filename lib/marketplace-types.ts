@@ -8,7 +8,7 @@ export type Offer = {
   scope: string;
   materials: string;
   exclusions: string;
-  appointment_at: string;
+  appointment_at: string | null;
   expires_at: string;
 };
 export type Booking = {
@@ -19,7 +19,7 @@ export type Booking = {
   status: string;
   payment_status: string;
   confirmed_at: string | null;
-  appointment_at: string;
+  appointment_at: string | null;
   refund_status: string | null;
   refund_reason: string | null;
   refund_decision: string | null;
@@ -49,11 +49,11 @@ export const dollars = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     cents / 100,
   );
-export const when = (value: string) =>
+export const when = (value: string | null) => value ?
   new Date(value).toLocaleString("en-US", {
     timeZone: "America/New_York",
     dateStyle: "medium",
     timeStyle: "short",
-  }) + " ET";
+  }) + " ET" : "Arrange in booking messages";
 
 export const offerRange = (offer: {price_cents:number;price_max_cents?:number}) => dollars(offer.price_cents) + "–" + dollars(offer.price_max_cents ?? offer.price_cents);

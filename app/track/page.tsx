@@ -1,4 +1,5 @@
 "use client";
+import BookingMessages from "@/components/BookingMessages";
 import {readRequestAccess,isRequestAccessToken,cachedRequestAccess,REQUEST_ACCESS_SESSION_KEY} from "@/lib/request-access";
 import { useEffect, useState } from "react";
 import { marketplace } from "@/lib/marketplace-client";
@@ -67,7 +68,7 @@ export default function Track() {
       await marketplace("select", { ...credentials, offer_id: chosen.id });
       setChosen(null);
       const updated = await load(credentials);
-      setMessage(updated.booking?.status === "confirmed" ? "Your booking is confirmed. Your handyman’s contact details are below." : "Your selection is saved. We’ll confirm the booking after the handyman’s fee is paid.");
+      setMessage(updated.booking?.status === "confirmed" ? "Your booking is confirmed. Use booking messages below to arrange your visit." : "Your selection is saved. We’ll confirm the booking after the handyman’s fee is paid.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Selection failed");
     } finally {
@@ -168,11 +169,7 @@ export default function Track() {
               }}
             />
           )}
-          {view.contact && (
-            <section className="nd-card">
-              <h2>Your handyman</h2><p>{view.contact.full_name || "Your selected handyman"}</p><div className="contact-actions">{view.contact.phone&&<a className="button button-secondary" href={"tel:"+view.contact.phone}>Call handyman</a>}{view.contact.email&&<a className="button button-secondary" href={"mailto:"+view.contact.email}><UiIcon name="mail"/>Email handyman</a>}</div>
-            </section>
-          )}
+          {view.booking?.confirmed_at && <BookingMessages key={view.booking.id} bookingId={view.booking.id} actor="customer" credentials={credentials}/>}
           {!view.selection_open && <p className="nd-notice" role="note">Your repair request is saved. Handyman offers and selection are not available yet. You can check this page later using your private email link.</p>}
           <h2>{view.booking&&view.booking.status!=="cancelled" ? "Your selected estimate" : "Compare your estimates"}</h2><p className="field-hint">Estimated range now. Final price agreed before work.</p>
           {view.offers.length === 0 && <div className="empty-state"><h3>No estimates yet</h3><p>{view.selection_open ? "Your repair is posted. Check back here to compare offers from local handymen." : "Your repair is saved. Estimates will appear here when offers become available."}</p></div>}
@@ -180,8 +177,8 @@ export default function Track() {
           {view.offers.map((o) => (
             <article key={o.id} className="nd-card estimate-card">
               <div className="estimate-person"><span className="mini-icon"><UiIcon name="person"/></span><h3>{o.handyman_name || "Local handyman"}</h3></div>
-              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><div className="visit-time"><UiIcon name="calendar"/><div><span>{view.booking?.offer_id===o.id ? "Agreed visit" : "Proposed visit"}</span><strong>{when(view.booking?.offer_id===o.id ? view.booking.appointment_at : o.appointment_at)}</strong></div></div>
-              <details className="compact-details"><summary>Work & materials</summary><p>{o.scope}</p><p><strong>Materials:</strong> {o.materials}</p><p><strong>Not included:</strong> {o.exclusions || "None specified"}</p><p>Accept by {when(o.expires_at)}</p></details>
+              <p className="offer-price">{offerRange(o)}<span>Estimated repair price</span></p><p className="field-hint">Arrange the visit in booking messages after confirmation.</p>
+              <details className="compact-details"><summary>Notes</summary><p>{o.scope || "No additional notes."}</p>{o.materials&&<p><strong>Materials:</strong> {o.materials}</p>}{o.exclusions&&<p><strong>Not included:</strong> {o.exclusions}</p>}<p>Accept by {when(o.expires_at)}</p></details>
               <button
                 disabled={
                   busy ||
@@ -200,7 +197,7 @@ export default function Track() {
           ))}</div>
         </>
       )}
-      {view?.legacy&&view.legacy.offers.length>0&&<details className="nd-card"><summary>Previous test offers</summary><p>These offers predate the new booking fee. No new fee has been charged.</p>{view.legacy.offers.map(o=><p key={o.id}>{offerRange(o)} · {o.status} · {o.message}</p>)}{view.legacy.contact&&<p>Previously selected handyman: {view.legacy.contact.full_name} · {view.legacy.contact.email} · {view.legacy.contact.phone}</p>}</details>}
+      {view?.legacy&&view.legacy.offers.length>0&&<details className="nd-card"><summary>Previous test offers</summary><p>These offers predate the new booking fee. No new fee has been charged.</p>{view.legacy.offers.map(o=><p key={o.id}>{offerRange(o)} · {o.status} · {o.message}</p>)}</details>}
       {chosen && (
         <Dialog title="Confirm your choice" onClose={() => setChosen(null)}>
           {message && <p className="nd-notice" role="alert">{message}</p>}
@@ -208,10 +205,9 @@ export default function Track() {
             Estimated {offerRange(chosen)}. After an on-site inspection, agree on an exact price close to this range before work starts. Any increase requires an explanation and your approval. Pay the handyman directly after the repair.
           </p>
           <p>{chosen.scope}</p>
-          <p>{when(chosen.appointment_at)}</p>
+          <p>Arrange your appointment in booking messages after confirmation.</p>
           <p>
-            Your contact details and full address will be shared with this
-            handyman after their $10 fee is paid. You pay NotDIY nothing.
+            Only your repair address will be shared with the selected handyman after their $10 fee is paid. Your phone number and email stay private. You pay NotDIY nothing.
           </p>
           <label className="nd-check">
             <input
@@ -220,8 +216,7 @@ export default function Track() {
               onChange={(e) => setAgreed(e.target.checked)}
             />
             <span>
-              I understand this price range is an estimate, agree to the scope and appointment, and authorize this
-              contact exchange.
+              I understand this is an estimate and authorize sharing my repair address with this handyman after booking confirmation. We will arrange the visit through NotDIY messages.
             </span>
           </label>
           <div className="nd-actions">

@@ -18,7 +18,7 @@ export default async function HandymanPage({ searchParams }: {
         <section aria-labelledby="joining-heading"><h2 id="joining-heading">How to get started</h2><ol className="hub-steps">
           <li><strong>Create your free account</strong><p>Use your name and email. Confirm your email if prompted, then sign in.</p></li>
           <li><strong>Set up your service details</strong><p>Add your repair skills, service ZIP codes, and payment card in card and service settings. Adding a card does not charge the booking fee.</p></li>
-          <li><strong>Send free estimates</strong><p>Review nearby repair descriptions, photos, and ZIP codes. Offer an estimated price range, explain the scope and materials, and suggest a visit time.</p></li>
+          <li><strong>Send free estimates</strong><p>Review nearby repair descriptions, photos, and ZIP codes. Offer an estimated minimum and maximum, with any helpful notes. Arrange the visit through booking messages after confirmation.</p></li>
           <li><strong>Get selected and arrange the visit</strong><p>When a customer selects you, NotDIY charges your card $10. Contact details unlock after payment succeeds.</p></li>
           <li><strong>Inspect, agree, and repair</strong><p>After checking the job on site, agree on an exact price close to your range before starting. Explain any increase and get the customer’s approval. The customer pays you directly after the repair.</p></li>
         </ol></section>

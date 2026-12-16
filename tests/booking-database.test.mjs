@@ -22,6 +22,7 @@ await db.exec(await readFile(new URL('../supabase/migrations/202612060002_bookin
 await db.exec(await readFile(new URL('../supabase/migrations/202612060003_offer_price_ranges.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/202612070001_payment_environments.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/202612070002_request_codes.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/202612150001_private_booking_messages.sql',import.meta.url),'utf8'));
 const users = [
   "10000000-0000-0000-0000-000000000001",
   "10000000-0000-0000-0000-000000000002",
@@ -247,4 +248,33 @@ test('request references are four digits and unique without replacing private to
  const codes=(await db.query('select request_code from requests')).rows.map(r=>r.request_code);
  assert.ok(codes.every(c=>/^\d{4}$/.test(c)));
  assert.equal(new Set(codes).size,codes.length);
+});
+
+test("simple estimates need no appointment; booking messages are gated and private", async()=>{
+ const request='20000000-0000-0000-0000-000000000099';
+ await db.query("insert into requests(id,title,email,job_status,nd_environment) values($1,'TEST ONLY message repair','test@example.com','awaiting_offers','test')",[request]);
+ const o=(await db.query('select nd_create_offer($1,$2) data',[users[0],{request_id:request,payment_mode:'test',price_cents:8000,price_max_cents:12000,notes:'Adjust the loose hinge'}])).rows[0].data;
+ assert.equal(o.appointment_at,null);assert.equal(o.scope,'Adjust the loose hinge');
+ const b=(await db.query('select nd_select_offer($1,$2) data',[request,o.id])).rows[0].data;
+ assert.equal(b.appointment_at,null);
+ await assert.rejects(()=>db.query('select nd_send_booking_message($1,$2,$3,$4)',[b.id,'customer','Thursday afternoon?','test']),/after booking confirmation/);
+ await db.query("update nd_bookings set payment_intent_id='pi_messages' where id=$1",[b.id]);
+ await db.query("select nd_booking_action($1,'stripe','payment_succeeded',$2)",[b.id,{payment_intent_id:'pi_messages'}]);
+ const m=(await db.query('select nd_send_booking_message($1,$2,$3,$4) data',[b.id,'customer','Thursday afternoon?','test'])).rows[0].data;
+ assert.equal(m.actor,'customer');
+ await db.query('select nd_send_booking_message($1,$2,$3,$4)',[b.id,'handyman','Yes, I can come at 2 pm.','test']);
+ assert.equal((await db.query('select count(*)::int n from nd_booking_messages where booking_id=$1',[b.id])).rows[0].n,2);
+ await assert.rejects(()=>db.query('select nd_send_booking_message($1,$2,$3,$4)',[b.id,'customer','Wrong mode','live']),/after booking confirmation/);
+ await assert.rejects(()=>db.query('select nd_send_booking_message($1,$2,$3,$4)',[b.id,'admin','Forged sender','test']),/Invalid sender/);
+ await db.exec('set role anon');
+ await assert.rejects(()=>db.query('select * from nd_booking_messages'),/permission denied/);
+ await assert.rejects(()=>db.query('select nd_send_booking_message($1,$2,$3,$4)',[b.id,'customer','Bypass API','test']),/permission denied/);
+ await db.exec('reset role');
+ const date=new Date(Date.now()+86400000).toISOString();
+ await db.query("select nd_booking_action($1,'customer','reschedule',$2)",[b.id,{appointment_at:date}]);
+ await db.query("select nd_booking_action($1,'handyman','reschedule',$2)",[b.id,{appointment_at:date}]);
+ assert.equal(new Date((await db.query('select appointment_at from nd_bookings where id=$1',[b.id])).rows[0].appointment_at).toISOString(),date);
+ await db.query("select nd_booking_action($1,'customer','cancel',$2)",[b.id,{reason:'Testing closed messages'}]);
+ await assert.rejects(()=>db.query('select nd_send_booking_message($1,$2,$3,$4)',[b.id,'customer','After cancellation','test']),/conversation is closed/);
+ assert.equal((await db.query('select count(*)::int n from nd_booking_messages where booking_id=$1',[b.id])).rows[0].n,2);
 });
