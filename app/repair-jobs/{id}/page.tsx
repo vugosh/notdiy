@@ -70,8 +70,6 @@ export default function RepairJobDetailPage() {
   if (loading) return <p style={{ padding: 24 }}>Loading...</p>;
   if (!job) return <p style={{ padding: 24 }}>Job not found.</p>;
 
-  const postedText = job.created_at ? new Date(job.created_at).toLocaleString() : "";
-
   return (
     <main style={{ padding: 24, maxWidth: 900 }}>
       <Link
@@ -85,7 +83,6 @@ export default function RepairJobDetailPage() {
 
       <p style={{ color: "#666", marginTop: 6 }}>
         ZIP: {job.zip}
-        {postedText ? ` • Posted: ${postedText}` : ""}
       </p>
 
       <p style={{ marginTop: 14, fontSize: 16 }}>{job.description}</p>

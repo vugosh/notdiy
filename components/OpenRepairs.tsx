@@ -25,7 +25,7 @@ export default function OpenRepairs() {
     <div className="open-repairs-grid" aria-busy={loading}>
       {feed.jobs.map(job=><article className="open-repair-card" key={job.id}>
         <RepairGallery urls={job.media_urls} title={job.title} cover/>
-        <div className="open-repair-body"><p className="repair-meta">ZIP {job.zip} · <time dateTime={job.created_at}>{new Date(job.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</time></p><h3>{job.title}</h3><p className="repair-excerpt">{job.description}</p><Link href="/handyman?view=signup#account">Sign up to send a free estimate →</Link></div>
+        <div className="open-repair-body"><p className="repair-meta">ZIP {job.zip}</p><h3>{job.title}</h3><p className="repair-excerpt">{job.description}</p><Link href="/handyman?view=signup#account">Sign up to send a free estimate →</Link></div>
       </article>)}
     </div>
     {loading&&!loaded&&<p role="status" className="repair-feed-note">Loading open repairs…</p>}
