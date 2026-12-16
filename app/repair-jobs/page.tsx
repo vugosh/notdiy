@@ -209,7 +209,7 @@ export default function Jobs() {
       ))}
       {selected && (
         <Dialog title={"Your estimate: " + selected.title} onClose={() => setSelected(null)}>
-          <p>Send an estimated range and any helpful notes. Arrange the visit in booking messages after selection. Your estimate is available for 7 days.</p>
+          <p>Add your range and optional notes. Arrange the visit in messages after confirmation. Estimates are available for 7 days.</p>
           {message && <p ref={offerError} tabIndex={-1} className="nd-notice" role="alert">{message}</p>}
           <form onSubmit={offer}>
             <label>
@@ -228,14 +228,14 @@ export default function Jobs() {
               Estimated maximum ($)
               <input required type="number" min={price || "10"} max="10000" step="0.01" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} />
             </label>
-            <p>Give a realistic range based on the posted details. After the on-site inspection, agree on an exact price close to that range before starting work. Explain any increase and get customer approval.</p>
+            <p>Estimate from the photos. After inspection, agree on a final price close to this range before starting. Explain any increase and get approval.</p>
             <label>
               Notes
               <textarea maxLength={4000} value={scope} onChange={e => setScope(e.target.value)} placeholder="Anything the customer should know about your estimate, materials, or availability."/>
             </label>
             <p className="field-hint">Keep phone numbers, email addresses, and links out of notes. Use booking messages to arrange the visit.</p>
             <div className="nd-notice">
-              Offers are free. If selected, NotDIY charges you $10 regardless of your estimate. The customer pays you directly at the agreed final price. Cancellation does not automatically qualify for a refund.
+              Free to offer. $10 only if selected. The customer pays you directly. Cancellation does not automatically refund the fee.
             </div>
             <div className="nd-actions">
               <button disabled={busy}>
