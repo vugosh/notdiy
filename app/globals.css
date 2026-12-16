@@ -416,3 +416,9 @@ article.nd > h2 { margin-top:32px; }
 .nd .repair-viewer-controls button { min-height:44px; padding:10px 14px; }
 .repair-viewer-controls span { white-space:nowrap; font-size:14px; }
 @media(max-width:480px) { .nd .repair-thumbnail { width:88px; height:80px; } .nd .repair-viewer-controls button { padding:10px; font-size:14px; } }
+.repair-gallery-cover { display:block; margin:0; }
+.repair-gallery-cover .repair-thumbnail { display:block; position:relative; width:100%; height:200px; padding:0; border:0; border-radius:0; overflow:hidden; background:#edf1eb; cursor:zoom-in; }
+.repair-gallery-cover .repair-thumbnail-number { display:none; }
+.repair-gallery-cover .repair-thumbnail:focus-visible { outline:3px solid var(--brand); outline-offset:-3px; }
+.dialog-panel:has(.repair-viewer) .dialog-heading button { display:flex; align-items:center; justify-content:center; flex:0 0 44px; width:44px; height:44px; min-height:44px; padding:0; border:1px solid var(--line); border-radius:10px; background:white; color:var(--ink); font-size:26px; cursor:pointer; }
+.repair-viewer-controls button { min-height:44px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:white; color:var(--ink); font-weight:700; cursor:pointer; }
